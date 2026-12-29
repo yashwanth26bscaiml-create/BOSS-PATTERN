@@ -127,8 +127,8 @@ class IronWarden extends BaseBoss {
   constructor(bounds) {
     super({
       name: "IRON WARDEN",
-      title: "Stage 1 • Siege Construct",
-      maxHp: 380,
+      title: "Level 1 • Tutorial Boss",
+      maxHp: 260,
       w: 64,
       h: 82,
       x: bounds.width - 170,
@@ -191,9 +191,9 @@ class IronWarden extends BaseBoss {
     sfx.telegraph();
 
     if (this.currentPattern === "slam") {
-      const tTime = this.phase === 2 ? 0.6 : 0.8;
+      const tTime = this.phase === 2 ? 0.95 : 1.25;
       this.stateTimer = tTime;
-      const slamW = 220;
+      const slamW = 200;
       const slamX = clamp(this.x + this.w / 2 - slamW / 2, 16, bounds.width - slamW - 16);
       hazards.push(
         new HazardZone({
@@ -203,12 +203,12 @@ class IronWarden extends BaseBoss {
           h: 26,
           telegraphTime: tTime,
           activeTime: 0.22,
-          damage: 20,
+          damage: 12,
           color: "#f59e0b",
         })
       );
     } else if (this.currentPattern === "dashCleave") {
-      this.stateTimer = this.phase === 2 ? 0.52 : 0.72;
+      this.stateTimer = this.phase === 2 ? 0.9 : 1.15;
       const yMid = this.y + this.h * 0.55;
       this.telegraphLine = {
         x1: this.x + this.w / 2,
@@ -218,7 +218,7 @@ class IronWarden extends BaseBoss {
         color: "#f59e0b",
       };
     } else if (this.currentPattern === "barrage") {
-      this.stateTimer = this.phase === 2 ? 0.45 : 0.6;
+      this.stateTimer = this.phase === 2 ? 0.8 : 1.0;
     }
   }
 

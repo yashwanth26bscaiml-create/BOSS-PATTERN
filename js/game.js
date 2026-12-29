@@ -676,6 +676,30 @@
       ctx.fillText(boss.title.toUpperCase(), bounds.width / 2, 152);
       ctx.restore();
     }
+
+    // Level 1 interactive tutorial prompt
+    if (currentStageIndex === 0 && !boss.dead) {
+      ctx.save();
+      const isWarning = boss.state === "telegraph";
+      const hintText = isWarning
+        ? "⚠ WATCH THE GLOWING (!) WARNING — PRESS SHIFT / » TO DODGE!"
+        : perfectDodges > 0
+          ? "NICE DODGE! STRIKE WITH J / ⚔ WHEN SAFE"
+          : "TUTORIAL: WATCH FOR (!) WARNINGS, THEN DODGE (SHIFT / »)";
+      ctx.font = "bold 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      const pillW = Math.min(bounds.width - 80, ctx.measureText(hintText).width + 32);
+      const pillX = bounds.width / 2 - pillW / 2;
+      const pillY = bounds.height - 46;
+      ctx.fillStyle = isWarning ? "rgba(180, 83, 9, 0.88)" : "rgba(15, 23, 42, 0.82)";
+      ctx.fillRect(pillX, pillY, pillW, 28);
+      ctx.strokeStyle = isWarning ? "#fbbf24" : "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pillX, pillY, pillW, 28);
+      ctx.fillStyle = isWarning ? "#fffbeb" : "#e2e8f0";
+      ctx.fillText(hintText, bounds.width / 2, pillY + 18);
+      ctx.restore();
+    }
   }
 
   function render() {
