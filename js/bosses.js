@@ -815,4 +815,14 @@ const BOSS_FACTORIES = [
   (bounds) => new IronWarden(bounds),
   (bounds) => new CrimsonSeraph(bounds),
   (bounds) => new AbyssalCore(bounds),
+  (bounds) => {
+    const b = new AbyssalCore(bounds);
+    b.name = "NIGHTMARE OVERLORD";
+    b.title = "Level 4 • Strict Energy • Limited Dodges";
+    b.maxHp = 580;
+    b.hp = 580;
+    b.phase = 2;
+    b.accent = "#ff2e4c";
+    return b;
+  },
 ];

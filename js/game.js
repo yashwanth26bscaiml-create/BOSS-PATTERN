@@ -56,6 +56,7 @@
   let arenaSwitches = [];
   let hazardDisabledTimer = 0;
   let switchResetTimer = 0;
+  let dodgesLeft = Infinity;
   let bossHpTrail = boss.maxHp;
 
   let hitstopTimer = 0;
@@ -118,6 +119,16 @@
     } else {
       movingHazards = [];
       arenaSwitches = [];
+    }
+
+    // Level 4: strict energy cap, limited dodges, increased boss speed
+    if (idx === 3) {
+      player.maxEnergy = 60;
+      player.energy = Math.min(player.energy, 60);
+      dodgesLeft = 6;
+    } else {
+      player.maxEnergy = 100;
+      dodgesLeft = Infinity;
     }
 
     stageBannerTimer = 1.6;
@@ -318,9 +329,18 @@
     }
 
     const input = getInputSnapshot();
+    if (input.dashPressed && currentStageIndex === 3 && dodgesLeft <= 0) {
+      input.dashPressed = false;
+      particles.floatingText(player.x + player.w / 2, player.y - 12, "NO DODGES!", "#f43f5e");
+    }
+    const wasDashing = player.isDashing;
     player.update(dt, input, platforms, bounds, particles, projectiles, sfx);
+    if (!wasDashing && player.isDashing && currentStageIndex === 3) {
+      dodgesLeft = Math.max(0, dodgesLeft - 1);
+    }
 
-    boss.update(dt, {
+    const bossDt = currentStageIndex === 3 ? dt * 1.35 : dt;
+    boss.update(bossDt, {
       player,
       bounds,
       projectiles,
@@ -693,7 +713,10 @@
 
     ctx.fillStyle = cdRatio >= 1 ? "#4ade80" : "#94a3b8";
     ctx.font = "bold 10px 'Segoe UI', sans-serif";
-    ctx.fillText(cdRatio >= 1 ? "DODGE READY" : "DODGE COOLING", pBarX + 108, cdBarY + 5);
+    const dodgeLabel = currentStageIndex === 3
+      ? `DODGES LEFT: ${dodgesLeft}`
+      : cdRatio >= 1 ? "DODGE READY" : "DODGE COOLING";
+    ctx.fillText(dodgeLabel, pBarX + 108, cdBarY + 5);
 
     // Score display
     ctx.fillStyle = "#fbbf24";
