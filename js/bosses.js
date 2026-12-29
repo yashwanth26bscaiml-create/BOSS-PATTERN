@@ -27,7 +27,13 @@ class BaseBoss {
   }
 
   get hitbox() {
-    return { x: this.x, y: this.y, w: this.w, h: this.h };
+    // Accurate inner body hitbox (excludes outer floating aura/mantle edges)
+    return {
+      x: this.x + 6,
+      y: this.y + 6,
+      w: this.w - 12,
+      h: this.h - 10,
+    };
   }
 
   get center() {

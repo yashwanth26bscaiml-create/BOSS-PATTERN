@@ -316,7 +316,13 @@ class Player {
   }
 
   get hitbox() {
-    return { x: this.x, y: this.y, w: this.w, h: this.h };
+    // Tighter inner hurtbox matching the hero's body (forgiving around cloak/helmet edges)
+    return {
+      x: this.x + 5,
+      y: this.y + 6,
+      w: this.w - 10,
+      h: this.h - 8,
+    };
   }
 
   get isDashing() {
