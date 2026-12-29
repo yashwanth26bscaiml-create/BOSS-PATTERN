@@ -335,42 +335,170 @@
   }
 
   function drawArena() {
-    // Deep cyber-obsidian gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, bounds.height);
-    bgGrad.addColorStop(0, "#090d18");
-    bgGrad.addColorStop(1, "#111827");
+    const t = performance.now() / 1000;
+
+    // 1. Midnight dark-fantasy sky gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, bounds.floorY);
+    bgGrad.addColorStop(0, "#050711");
+    bgGrad.addColorStop(0.55, "#0d1326");
+    bgGrad.addColorStop(1, "#1b243b");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, bounds.width, bounds.height);
 
-    // Subtle background grid
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < bounds.width; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, bounds.floorY);
-      ctx.stroke();
+    // 2. Distant stars (deterministic positions)
+    ctx.fillStyle = "#e2e8f0";
+    for (let i = 0; i < 42; i++) {
+      const sx = (i * 197 + 43) % bounds.width;
+      const sy = (i * 89 + 19) % 210;
+      const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7));
+      ctx.globalAlpha = twinkle;
+      ctx.fillRect(sx, sy, i % 5 === 0 ? 2 : 1.5, i % 5 === 0 ? 2 : 1.5);
     }
-    for (let y = 0; y < bounds.floorY; y += 48) {
+    ctx.globalAlpha = 1;
+
+    // 3. Full moon with mysterious halo
+    const moonX = bounds.width * 0.5;
+    const moonY = 128;
+    const halo = ctx.createRadialGradient(moonX, moonY, 32, moonX, moonY, 210);
+    halo.addColorStop(0, "rgba(210, 228, 255, 0.32)");
+    halo.addColorStop(0.45, "rgba(130, 165, 220, 0.12)");
+    halo.addColorStop(1, "rgba(13, 19, 38, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 210, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e8eefc";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 52, 0, Math.PI * 2);
+    ctx.fill();
+    // Subtle moon craters
+    ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.beginPath();
+    ctx.arc(moonX - 16, moonY - 12, 12, 0, Math.PI * 2);
+    ctx.arc(moonX + 18, moonY + 10, 16, 0, Math.PI * 2);
+    ctx.arc(moonX + 4, moonY - 22, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Drifting clouds across the moon
+    ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 310 + t * (7 + i * 2)) % (bounds.width + 260)) - 130;
+      const cy = 95 + (i % 2) * 44;
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(bounds.width, y);
-      ctx.stroke();
+      ctx.ellipse(cx, cy, 95 + i * 10, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 42, cy - 8, 56, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Elevated platforms
+    // 5. Distant mountain ridge silhouette
+    ctx.fillStyle = "#0b101f";
+    ctx.beginPath();
+    ctx.moveTo(0, bounds.floorY);
+    ctx.lineTo(0, 320);
+    ctx.lineTo(140, 250);
+    ctx.lineTo(290, 315);
+    ctx.lineTo(440, 260);
+    ctx.lineTo(610, 310);
+    ctx.lineTo(780, 238);
+    ctx.lineTo(960, 295);
+    ctx.lineTo(960, bounds.floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    // 6. Ruined castles silhouette (left & right keeps)
+    ctx.fillStyle = "#0e1320";
+    // Left ruined tower
+    ctx.fillRect(28, 175, 76, bounds.floorY - 175);
+    ctx.fillRect(22, 160, 18, 16);
+    ctx.fillRect(50, 164, 16, 12);
+    ctx.fillRect(86, 158, 22, 18);
+    // Crumbling side wall
+    ctx.fillRect(104, 270, 95, bounds.floorY - 270);
+    ctx.fillRect(120, 256, 22, 14);
+    ctx.fillRect(160, 262, 18, 8);
+    // Broken bridge arch
+    ctx.fillRect(199, 345, 58, bounds.floorY - 345);
+
+    // Right ruined cathedral / keep
+    ctx.fillRect(bounds.width - 120, 150, 92, bounds.floorY - 150);
+    ctx.fillRect(bounds.width - 126, 134, 22, 18);
+    ctx.fillRect(bounds.width - 84, 124, 26, 26); // tall jagged spire base
+    ctx.beginPath();
+    ctx.moveTo(bounds.width - 84, 124);
+    ctx.lineTo(bounds.width - 71, 86);
+    ctx.lineTo(bounds.width - 58, 124);
+    ctx.fill();
+    ctx.fillRect(bounds.width - 210, 250, 90, bounds.floorY - 250);
+    ctx.fillRect(bounds.width - 196, 236, 20, 14);
+    ctx.fillRect(bounds.width - 158, 240, 18, 10);
+
+    // Faint flickering warm torchlight windows in the ruins
+    const flicker = 0.65 + 0.35 * Math.sin(t * 7.5);
+    ctx.fillStyle = `rgba(251, 146, 60, ${0.42 * flicker})`;
+    ctx.fillRect(58, 212, 14, 24);
+    ctx.fillRect(bounds.width - 82, 198, 16, 28);
+    ctx.fillRect(bounds.width - 178, 290, 12, 20);
+
+    // Gothic ruined arches along the background wall
+    ctx.fillStyle = "#111728";
+    for (let x = 270; x < bounds.width - 270; x += 140) {
+      ctx.fillRect(x, 330, 24, bounds.floorY - 330);
+      ctx.fillRect(x + 92, 330, 24, bounds.floorY - 330);
+      // Partial broken lintel
+      ctx.fillRect(x, 322, 116, 12);
+    }
+
+    // 7. Drifting ground mist
+    const mistGrad = ctx.createLinearGradient(0, bounds.floorY - 120, 0, bounds.floorY);
+    mistGrad.addColorStop(0, "rgba(148, 163, 184, 0)");
+    mistGrad.addColorStop(1, "rgba(148, 163, 184, 0.16)");
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, bounds.floorY - 120, bounds.width, 120);
+
+    // 8. Floating moonlight dust motes
+    ctx.fillStyle = "rgba(219, 234, 254, 0.55)";
+    for (let i = 0; i < 16; i++) {
+      const mx = (i * 73 + t * (10 + (i % 4) * 4)) % bounds.width;
+      const my = 180 + ((i * 53 + Math.sin(t + i) * 26) % (bounds.floorY - 190));
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.5 + (i % 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 9. Elevated weathered stone platforms
     for (const plat of platforms) {
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = "#1f2937";
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(plat.x, plat.y, plat.w, 3);
+      // Subtle stone seams
+      ctx.fillStyle = "#0f172a";
+      for (let sx = plat.x + 28; sx < plat.x + plat.w - 8; sx += 34) {
+        ctx.fillRect(sx, plat.y + 2, 2, plat.h - 2);
+      }
+      // Pale moonlight rim highlight
+      ctx.fillStyle = "rgba(203, 213, 225, 0.65)";
+      ctx.fillRect(plat.x, plat.y, plat.w, 2.5);
     }
 
-    // Arena floor
-    ctx.fillStyle = "#0f172a";
+    // 10. Ancient cobblestone arena floor
+    const floorGrad = ctx.createLinearGradient(0, bounds.floorY, 0, bounds.height);
+    floorGrad.addColorStop(0, "#1c2233");
+    floorGrad.addColorStop(1, "#0b0f1a");
+    ctx.fillStyle = floorGrad;
     ctx.fillRect(0, bounds.floorY, bounds.width, bounds.height - bounds.floorY);
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(0, bounds.floorY, bounds.width, 3);
+
+    // Cobblestone slab seams
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.lineWidth = 2;
+    for (let fx = 0; fx < bounds.width; fx += 48) {
+      ctx.beginPath();
+      ctx.moveTo(fx, bounds.floorY);
+      ctx.lineTo(fx, bounds.height);
+      ctx.stroke();
+    }
+    // Soft moonlight highlight along the floor edge
+    ctx.fillStyle = "rgba(203, 213, 225, 0.5)";
+    ctx.fillRect(0, bounds.floorY, bounds.width, 2.5);
   }
 
   function drawHUD() {
