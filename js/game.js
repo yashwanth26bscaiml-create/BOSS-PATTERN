@@ -169,6 +169,9 @@
 
     if (isVictory) {
       sfx.victory();
+      const levelBonus = 500 * (currentStageIndex + 1);
+      const noHitBonus = totalHitsTaken === 0 ? 300 : 0;
+      score += levelBonus + noHitBonus;
       if (currentStageIndex + 1 > unlockedLevel && currentStageIndex + 1 < BOSS_FACTORIES.length) {
         unlockedLevel = currentStageIndex + 1;
         localStorage.setItem("bossPattern_unlockedLevel", String(unlockedLevel));
@@ -419,6 +422,7 @@
 
       if (p.owner === "player" && !boss.dead && circleRectOverlap(p.x, p.y, p.r, boss.hitbox)) {
         boss.takeDamage(p.damage, particles, sfx);
+        score += p.damage * 2;
         p.dead = true;
       } else if (p.owner === "boss" && circleRectOverlap(p.x, p.y, p.r, player.hitbox)) {
         if (player.isDashing && !player.perfectDodgeAwarded) {
