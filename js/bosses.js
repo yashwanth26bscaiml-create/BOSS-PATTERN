@@ -1,0 +1,676 @@
+// Multi-phase Bosses with readable, telegraphed attack patterns
+
+class BaseBoss {
+  constructor({ name, title, maxHp, w, h, x, y, color, accent }) {
+    this.name = name;
+    this.title = title;
+    this.maxHp = maxHp;
+    this.hp = maxHp;
+    this.w = w;
+    this.h = h;
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.color = color;
+    this.accent = accent;
+    this.facing = -1;
+
+    this.phase = 1;
+    this.state = "idle"; // idle | telegraph | execute | recover
+    this.stateTimer = 0.8;
+    this.patternIndex = 0;
+    this.currentPattern = null;
+    this.hitFlash = 0;
+    this.telegraphLine = null; // optional {x1,y1,x2,y2,color}
+    this.dead = false;
+  }
+
+  get hitbox() {
+    return { x: this.x, y: this.y, w: this.w, h: this.h };
+  }
+
+  get center() {
+    return { x: this.x + this.w / 2, y: this.y + this.h / 2 };
+  }
+
+  takeDamage(amount, particles, sfx) {
+    if (this.dead) return;
+    this.hp = Math.max(0, this.hp - amount);
+    this.hitFlash = 0.08;
+    sfx.hitBoss();
+    particles.emit(this.x + this.w / 2, this.y + this.h / 2, this.accent, 6, 150, 0.25, 3);
+    particles.floatingText(
+      this.x + this.w / 2 + (Math.random() * 24 - 12),
+      this.y - 8,
+      `${amount}`,
+      "#fbbf24"
+    );
+
+    if (this.phase === 1 && this.hp > 0 && this.hp <= this.maxHp * 0.5) {
+      this.phase = 2;
+      sfx.phaseShift();
+      particles.ring(this.x + this.w / 2, this.y + this.h / 2, this.accent, 140, 0.45);
+      particles.floatingText(this.x + this.w / 2, this.y - 26, "PHASE 2!", "#f43f5e");
+    }
+
+    if (this.hp <= 0) {
+      this.dead = true;
+      particles.emit(this.x + this.w / 2, this.y + this.h / 2, this.accent, 40, 320, 0.8, 5);
+      particles.ring(this.x + this.w / 2, this.y + this.h / 2, "#fff", 160, 0.5);
+    }
+  }
+
+  drawTelegraphLine(ctx) {
+    if (!this.telegraphLine) return;
+    ctx.save();
+    ctx.strokeStyle = this.telegraphLine.color || "#f43f5e";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(this.telegraphLine.x1, this.telegraphLine.y1);
+    ctx.lineTo(this.telegraphLine.x2, this.telegraphLine.y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// STAGE 1: IRON WARDEN
+class IronWarden extends BaseBoss {
+  constructor(bounds) {
+    super({
+      name: "IRON WARDEN",
+      title: "Stage 1 • Siege Construct",
+      maxHp: 380,
+      w: 64,
+      h: 82,
+      x: bounds.width - 170,
+      y: bounds.floorY - 82,
+      color: "#64748b",
+      accent: "#f59e0b",
+    });
+    this.patterns = ["slam", "dashCleave", "barrage"];
+    this.dashTargetX = this.x;
+  }
+
+  update(dt, ctxObj) {
+    const { player, bounds, projectiles, hazards, particles, sfx, triggerShake } = ctxObj;
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.stateTimer -= dt;
+
+    if (this.state === "idle") {
+      this.facing = player.x < this.x ? -1 : 1;
+      // Slowly stalk toward player
+      const dist = player.x - this.x;
+      if (Math.abs(dist) > 140) {
+        this.x += Math.sign(dist) * (this.phase === 2 ? 95 : 65) * dt;
+      }
+      this.x = clamp(this.x, 24, bounds.width - this.w - 24);
+
+      if (this.stateTimer <= 0) {
+        this.currentPattern = this.patterns[this.patternIndex % this.patterns.length];
+        this.patternIndex += 1;
+        this.startTelegraph(ctxObj);
+      }
+    } else if (this.state === "telegraph") {
+      if (this.stateTimer <= 0) {
+        this.startExecute(ctxObj);
+      }
+    } else if (this.state === "execute") {
+      if (this.currentPattern === "dashCleave") {
+        const speed = this.phase === 2 ? 760 : 620;
+        this.x += this.facing * speed * dt;
+        this.x = clamp(this.x, 20, bounds.width - this.w - 20);
+        if (Math.random() < 0.5) {
+          particles.emit(this.x + this.w / 2, this.y + this.h, "#f59e0b", 2, 70, 0.2, 3);
+        }
+      }
+      if (this.stateTimer <= 0) {
+        this.telegraphLine = null;
+        this.state = "recover";
+        this.stateTimer = this.phase === 2 ? 0.55 : 0.85;
+      }
+    } else if (this.state === "recover") {
+      if (this.stateTimer <= 0) {
+        this.state = "idle";
+        this.stateTimer = this.phase === 2 ? 0.4 : 0.65;
+      }
+    }
+  }
+
+  startTelegraph({ player, bounds, hazards, sfx }) {
+    this.facing = player.x < this.x ? -1 : 1;
+    this.state = "telegraph";
+    sfx.telegraph();
+
+    if (this.currentPattern === "slam") {
+      const tTime = this.phase === 2 ? 0.6 : 0.8;
+      this.stateTimer = tTime;
+      const slamW = 220;
+      const slamX = clamp(this.x + this.w / 2 - slamW / 2, 16, bounds.width - slamW - 16);
+      hazards.push(
+        new HazardZone({
+          x: slamX,
+          y: bounds.floorY - 26,
+          w: slamW,
+          h: 26,
+          telegraphTime: tTime,
+          activeTime: 0.22,
+          damage: 20,
+          color: "#f59e0b",
+        })
+      );
+    } else if (this.currentPattern === "dashCleave") {
+      this.stateTimer = this.phase === 2 ? 0.52 : 0.72;
+      const yMid = this.y + this.h * 0.55;
+      this.telegraphLine = {
+        x1: this.x + this.w / 2,
+        y1: yMid,
+        x2: this.facing === 1 ? bounds.width - 24 : 24,
+        y2: yMid,
+        color: "#f59e0b",
+      };
+    } else if (this.currentPattern === "barrage") {
+      this.stateTimer = this.phase === 2 ? 0.45 : 0.6;
+    }
+  }
+
+  startExecute({ player, bounds, projectiles, particles, sfx, triggerShake }) {
+    this.state = "execute";
+    this.telegraphLine = null;
+
+    if (this.currentPattern === "slam") {
+      this.stateTimer = 0.35;
+      sfx.slam();
+      triggerShake(9, 0.25);
+      particles.emit(this.x + this.w / 2, bounds.floorY - 6, "#f59e0b", 18, 220, 0.4, 4);
+      // Twin ground shockwave projectiles
+      for (const dir of [-1, 1]) {
+        projectiles.push(
+          new Projectile({
+            x: this.x + this.w / 2 + dir * 24,
+            y: bounds.floorY - 14,
+            vx: dir * (this.phase === 2 ? 360 : 280),
+            vy: 0,
+            r: 10,
+            color: "#f59e0b",
+            damage: 16,
+            owner: "boss",
+            life: 2.5,
+          })
+        );
+      }
+    } else if (this.currentPattern === "dashCleave") {
+      this.stateTimer = 0.55;
+      sfx.dash();
+      triggerShake(5, 0.15);
+    } else if (this.currentPattern === "barrage") {
+      this.stateTimer = 0.4;
+      sfx.shot();
+      const c = this.center;
+      const baseAngle = Math.atan2(player.y + player.h / 2 - c.y, player.x + player.w / 2 - c.x);
+      const count = this.phase === 2 ? 5 : 3;
+      const spread = 0.22;
+      for (let i = 0; i < count; i++) {
+        const offset = (i - (count - 1) / 2) * spread;
+        const speed = this.phase === 2 ? 350 : 290;
+        projectiles.push(
+          new Projectile({
+            x: c.x,
+            y: c.y,
+            vx: Math.cos(baseAngle + offset) * speed,
+            vy: Math.sin(baseAngle + offset) * speed,
+            r: 8,
+            color: "#fb923c",
+            damage: 15,
+            owner: "boss",
+          })
+        );
+      }
+      // Phase 2 bonus: falling embers
+      if (this.phase === 2) {
+        for (let i = 0; i < 4; i++) {
+          projectiles.push(
+            new Projectile({
+              x: 120 + i * 220 + (Math.random() * 60 - 30),
+              y: 20,
+              vx: 0,
+              vy: 230,
+              r: 7,
+              color: "#f43f5e",
+              damage: 14,
+              owner: "boss",
+            })
+          );
+        }
+      }
+    }
+  }
+
+  draw(ctx) {
+    this.drawTelegraphLine(ctx);
+    ctx.save();
+    const isFlash = this.hitFlash > 0;
+    ctx.fillStyle = isFlash ? "#ffffff" : this.state === "telegraph" ? "#f59e0b" : this.color;
+    ctx.fillRect(this.x, this.y, this.w, this.h);
+
+    // Shoulder armor plates
+    ctx.fillStyle = isFlash ? "#ffffff" : "#334155";
+    ctx.fillRect(this.x - 6, this.y + 6, this.w + 12, 16);
+
+    // Glowing core & visor
+    ctx.fillStyle = this.phase === 2 ? "#f43f5e" : this.accent;
+    const eyeX = this.facing === 1 ? this.x + this.w - 22 : this.x + 8;
+    ctx.fillRect(eyeX, this.y + 26, 14, 7);
+    ctx.beginPath();
+    ctx.arc(this.x + this.w / 2, this.y + 52, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// STAGE 2: CRIMSON SERAPH
+class CrimsonSeraph extends BaseBoss {
+  constructor(bounds) {
+    super({
+      name: "CRIMSON SERAPH",
+      title: "Stage 2 • Aerial Valkyrie",
+      maxHp: 440,
+      w: 54,
+      h: 64,
+      x: bounds.width - 180,
+      y: 130,
+      color: "#be123c",
+      accent: "#fb7185",
+    });
+    this.patterns = ["volley", "diveBomb", "laserSweep"];
+    this.hoverTime = 0;
+    this.diveVx = 0;
+    this.diveVy = 0;
+    this.homeY = 135;
+  }
+
+  update(dt, ctxObj) {
+    const { player, bounds, projectiles, particles, sfx, triggerShake } = ctxObj;
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.hoverTime += dt;
+    this.stateTimer -= dt;
+
+    if (this.state === "idle") {
+      this.facing = player.x < this.x ? -1 : 1;
+      // Smooth aerial figure-8 hover
+      const targetX = clamp(
+        player.x + (player.x < bounds.width / 2 ? 240 : -240),
+        60,
+        bounds.width - this.w - 60
+      );
+      const targetY = this.homeY + Math.sin(this.hoverTime * 3) * 24;
+      this.x += (targetX - this.x) * 2.5 * dt;
+      this.y += (targetY - this.y) * 3.5 * dt;
+
+      if (this.stateTimer <= 0) {
+        this.currentPattern = this.patterns[this.patternIndex % this.patterns.length];
+        this.patternIndex += 1;
+        this.startTelegraph(ctxObj);
+      }
+    } else if (this.state === "telegraph") {
+      if (this.stateTimer <= 0) {
+        this.startExecute(ctxObj);
+      }
+    } else if (this.state === "execute") {
+      if (this.currentPattern === "diveBomb") {
+        this.x += this.diveVx * dt;
+        this.y += this.diveVy * dt;
+        if (this.y + this.h >= bounds.floorY) {
+          this.y = bounds.floorY - this.h;
+          this.stateTimer = 0;
+          sfx.slam();
+          triggerShake(8, 0.2);
+          particles.emit(this.x + this.w / 2, bounds.floorY - 6, "#fb7185", 16, 220, 0.35, 4);
+          for (const dir of [-1, 1]) {
+            projectiles.push(
+              new Projectile({
+                x: this.x + this.w / 2,
+                y: bounds.floorY - 14,
+                vx: dir * 320,
+                vy: 0,
+                r: 8,
+                color: "#fb7185",
+                damage: 16,
+                owner: "boss",
+              })
+            );
+          }
+        }
+      }
+
+      if (this.stateTimer <= 0) {
+        this.telegraphLine = null;
+        this.state = "recover";
+        this.stateTimer = this.phase === 2 ? 0.5 : 0.75;
+      }
+    } else if (this.state === "recover") {
+      // Float back up to aerial height
+      this.y += (this.homeY - this.y) * 4 * dt;
+      if (this.stateTimer <= 0) {
+        this.state = "idle";
+        this.stateTimer = this.phase === 2 ? 0.35 : 0.6;
+      }
+    }
+  }
+
+  startTelegraph({ player, bounds, hazards, sfx }) {
+    this.facing = player.x < this.x ? -1 : 1;
+    this.state = "telegraph";
+    sfx.telegraph();
+
+    if (this.currentPattern === "volley") {
+      this.stateTimer = this.phase === 2 ? 0.45 : 0.6;
+    } else if (this.currentPattern === "diveBomb") {
+      this.stateTimer = this.phase === 2 ? 0.55 : 0.75;
+      const c = this.center;
+      const targetX = clamp(player.x + player.w / 2, 60, bounds.width - 60);
+      const targetY = bounds.floorY - 20;
+      const dx = targetX - c.x;
+      const dy = targetY - c.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const speed = this.phase === 2 ? 780 : 640;
+      this.diveVx = (dx / len) * speed;
+      this.diveVy = (dy / len) * speed;
+      this.telegraphLine = { x1: c.x, y1: c.y, x2: targetX, y2: targetY, color: "#fb7185" };
+    } else if (this.currentPattern === "laserSweep") {
+      const tTime = this.phase === 2 ? 0.75 : 0.95;
+      this.stateTimer = tTime;
+      const beamY = Math.random() < 0.5 ? bounds.floorY - 46 : bounds.floorY - 165;
+      hazards.push(
+        new HazardZone({
+          x: 0,
+          y: beamY,
+          w: bounds.width,
+          h: 28,
+          telegraphTime: tTime,
+          activeTime: 0.35,
+          damage: 20,
+          color: "#f43f5e",
+        })
+      );
+      if (this.phase === 2) {
+        const secondY = beamY > bounds.floorY - 100 ? bounds.floorY - 165 : bounds.floorY - 46;
+        hazards.push(
+          new HazardZone({
+            x: 0,
+            y: secondY,
+            w: bounds.width,
+            h: 26,
+            telegraphTime: tTime + 0.2,
+            activeTime: 0.35,
+            damage: 18,
+            color: "#fb7185",
+          })
+        );
+      }
+    }
+  }
+
+  startExecute({ player, projectiles, sfx }) {
+    this.state = "execute";
+    this.telegraphLine = null;
+
+    if (this.currentPattern === "volley") {
+      this.stateTimer = 0.3;
+      sfx.shot();
+      const c = this.center;
+      const base = Math.atan2(player.y + player.h / 2 - c.y, player.x + player.w / 2 - c.x);
+      const count = this.phase === 2 ? 6 : 4;
+      for (let i = 0; i < count; i++) {
+        const angle = base + (i - (count - 1) / 2) * 0.2;
+        const speed = this.phase === 2 ? 380 : 320;
+        projectiles.push(
+          new Projectile({
+            x: c.x,
+            y: c.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 7,
+            color: "#fb7185",
+            damage: 14,
+            owner: "boss",
+          })
+        );
+      }
+    } else if (this.currentPattern === "diveBomb") {
+      this.stateTimer = 0.9;
+      sfx.dash();
+    } else if (this.currentPattern === "laserSweep") {
+      this.stateTimer = 0.45;
+      sfx.laser();
+    }
+  }
+
+  draw(ctx) {
+    this.drawTelegraphLine(ctx);
+    ctx.save();
+    const isFlash = this.hitFlash > 0;
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+
+    // Wings
+    ctx.fillStyle = isFlash ? "#ffffff" : this.phase === 2 ? "#f43f5e" : "#881337";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 10);
+    ctx.lineTo(cx - 52, cy - 30);
+    ctx.lineTo(cx - 32, cy + 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 10);
+    ctx.lineTo(cx + 52, cy - 30);
+    ctx.lineTo(cx + 32, cy + 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Core body
+    ctx.fillStyle = isFlash ? "#ffffff" : this.state === "telegraph" ? "#fda4af" : this.color;
+    ctx.fillRect(this.x + 10, this.y + 6, this.w - 20, this.h - 12);
+
+    // Visor
+    ctx.fillStyle = "#fff1f2";
+    ctx.fillRect(cx - 10, this.y + 18, 20, 6);
+    ctx.restore();
+  }
+}
+
+// FINAL STAGE: ABYSSAL CORE
+class AbyssalCore extends BaseBoss {
+  constructor(bounds) {
+    super({
+      name: "ABYSSAL CORE",
+      title: "Final • Void Sovereign",
+      maxHp: 520,
+      w: 68,
+      h: 68,
+      x: bounds.width / 2 - 34,
+      y: 160,
+      color: "#6d28d9",
+      accent: "#c084fc",
+    });
+    this.patterns = ["gravityPillars", "spiralNova", "shadowRush"];
+    this.spiralAngle = 0;
+    this.spiralTicks = 0;
+    this.rushVx = 0;
+    this.rushVy = 0;
+    this.pulseTime = 0;
+  }
+
+  update(dt, ctxObj) {
+    const { player, bounds, projectiles, particles, sfx } = ctxObj;
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.pulseTime += dt;
+    this.stateTimer -= dt;
+
+    if (this.state === "idle") {
+      const targetX = bounds.width / 2 - this.w / 2 + Math.sin(this.pulseTime * 1.4) * 180;
+      const targetY = 155 + Math.cos(this.pulseTime * 2.2) * 30;
+      this.x += (targetX - this.x) * 3 * dt;
+      this.y += (targetY - this.y) * 3 * dt;
+
+      if (this.stateTimer <= 0) {
+        this.currentPattern = this.patterns[this.patternIndex % this.patterns.length];
+        this.patternIndex += 1;
+        this.startTelegraph(ctxObj);
+      }
+    } else if (this.state === "telegraph") {
+      if (this.stateTimer <= 0) {
+        this.startExecute(ctxObj);
+      }
+    } else if (this.state === "execute") {
+      if (this.currentPattern === "spiralNova") {
+        this.spiralTicks -= dt;
+        if (this.spiralTicks <= 0) {
+          this.spiralTicks = this.phase === 2 ? 0.14 : 0.2;
+          this.spiralAngle += 0.38;
+          const arms = this.phase === 2 ? 5 : 4;
+          const c = this.center;
+          for (let i = 0; i < arms; i++) {
+            const a = this.spiralAngle + (i * Math.PI * 2) / arms;
+            projectiles.push(
+              new Projectile({
+                x: c.x,
+                y: c.y,
+                vx: Math.cos(a) * 240,
+                vy: Math.sin(a) * 240,
+                r: 7,
+                color: i % 2 === 0 ? "#c084fc" : "#38bdf8",
+                damage: 14,
+                owner: "boss",
+                life: 3.5,
+              })
+            );
+          }
+          sfx.shot();
+        }
+      } else if (this.currentPattern === "shadowRush") {
+        this.x += this.rushVx * dt;
+        this.y += this.rushVy * dt;
+        this.x = clamp(this.x, 24, bounds.width - this.w - 24);
+        this.y = clamp(this.y, 40, bounds.floorY - this.h - 10);
+        if (Math.random() < 0.6) {
+          particles.emit(this.x + this.w / 2, this.y + this.h / 2, "#c084fc", 2, 90, 0.25, 3.5);
+        }
+      }
+
+      if (this.stateTimer <= 0) {
+        this.telegraphLine = null;
+        this.state = "recover";
+        this.stateTimer = this.phase === 2 ? 0.48 : 0.75;
+      }
+    } else if (this.state === "recover") {
+      const targetX = bounds.width / 2 - this.w / 2;
+      const targetY = 160;
+      this.x += (targetX - this.x) * 3 * dt;
+      this.y += (targetY - this.y) * 3 * dt;
+      if (this.stateTimer <= 0) {
+        this.state = "idle";
+        this.stateTimer = this.phase === 2 ? 0.35 : 0.55;
+      }
+    }
+  }
+
+  startTelegraph({ player, bounds, hazards, sfx }) {
+    this.state = "telegraph";
+    sfx.telegraph();
+
+    if (this.currentPattern === "gravityPillars") {
+      const tTime = this.phase === 2 ? 0.72 : 0.92;
+      this.stateTimer = tTime;
+      const count = this.phase === 2 ? 4 : 3;
+      for (let i = 0; i < count; i++) {
+        const px =
+          i === 0
+            ? clamp(player.x + player.w / 2 - 34, 30, bounds.width - 98)
+            : 80 + Math.random() * (bounds.width - 220);
+        hazards.push(
+          new HazardZone({
+            x: px,
+            y: 0,
+            w: 68,
+            h: bounds.floorY,
+            telegraphTime: tTime,
+            activeTime: 0.35,
+            damage: 20,
+            color: "#a855f7",
+          })
+        );
+      }
+    } else if (this.currentPattern === "spiralNova") {
+      this.stateTimer = 0.55;
+    } else if (this.currentPattern === "shadowRush") {
+      this.stateTimer = this.phase === 2 ? 0.48 : 0.68;
+      const c = this.center;
+      const tx = player.x + player.w / 2;
+      const ty = player.y + player.h / 2;
+      const dx = tx - c.x;
+      const dy = ty - c.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const speed = this.phase === 2 ? 780 : 620;
+      this.rushVx = (dx / len) * speed;
+      this.rushVy = (dy / len) * speed;
+      this.telegraphLine = { x1: c.x, y1: c.y, x2: tx, y2: ty, color: "#c084fc" };
+    }
+  }
+
+  startExecute({ sfx, triggerShake }) {
+    this.state = "execute";
+    this.telegraphLine = null;
+
+    if (this.currentPattern === "gravityPillars") {
+      this.stateTimer = 0.4;
+      sfx.slam();
+      triggerShake(8, 0.25);
+    } else if (this.currentPattern === "spiralNova") {
+      this.stateTimer = this.phase === 2 ? 1.65 : 1.35;
+      this.spiralTicks = 0;
+    } else if (this.currentPattern === "shadowRush") {
+      this.stateTimer = 0.52;
+      sfx.dash();
+      triggerShake(5, 0.15);
+    }
+  }
+
+  draw(ctx) {
+    this.drawTelegraphLine(ctx);
+    ctx.save();
+    const cx = this.x + this.w / 2;
+    const cy = this.y + this.h / 2;
+    const isFlash = this.hitFlash > 0;
+
+    // Outer rotating diamond aura
+    ctx.translate(cx, cy);
+    ctx.rotate(this.pulseTime * (this.phase === 2 ? 2.4 : 1.2));
+    ctx.strokeStyle = isFlash ? "#ffffff" : this.phase === 2 ? "#f43f5e" : this.accent;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-30, -30, 60, 60);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = isFlash ? "#ffffff" : this.state === "telegraph" ? "#e879f9" : this.color;
+    ctx.fillRect(-24, -24, 48, 48);
+
+    // Eye of the void
+    ctx.fillStyle = "#090d16";
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = this.phase === 2 ? "#f43f5e" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+const BOSS_FACTORIES = [
+  (bounds) => new IronWarden(bounds),
+  (bounds) => new CrimsonSeraph(bounds),
+  (bounds) => new AbyssalCore(bounds),
+];

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOSS PATTERN — 2D Side-View Action</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-tag">2D ACTION</span>
+        <h1>BOSS PATTERN</h1>
+      </div>
+      <div class="top-actions">
+        <button id="muteBtn" class="icon-btn" title="Toggle Sound (M)">🔊 Sound: ON</button>
+        <button id="pauseBtn" class="icon-btn" title="Pause (P / Esc)">⏸ Pause</button>
+      </div>
+    </header>
+
+    <div class="stage-wrapper">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <!-- Title / Boss Select Overlay -->
+      <div id="startOverlay" class="overlay active">
+        <div class="panel">
+          <p class="eyebrow">LEARN THE TELEGRAPHS • MASTER THE PATTERN</p>
+          <h2>BOSS PATTERN</h2>
+          <p class="subtitle">
+            Face three multi-phase bosses in a side-view arena. Read every attack telegraph,
+            dash through danger with invincibility frames, and punish openings.
+          </p>
+
+          <div class="boss-select-grid" id="bossSelectGrid">
+            <button class="boss-card selected" data-boss="0">
+              <span class="boss-tier">STAGE 1</span>
+              <strong>IRON WARDEN</strong>
+              <small>Heavy slams, dash cleaves &amp; shockwaves</small>
+            </button>
+            <button class="boss-card" data-boss="1">
+              <span class="boss-tier">STAGE 2</span>
+              <strong>CRIMSON SERAPH</strong>
+              <small>Aerial volleys, dive bombs &amp; laser sweeps</small>
+            </button>
+            <button class="boss-card" data-boss="2">
+              <span class="boss-tier">FINAL</span>
+              <strong>ABYSSAL CORE</strong>
+              <small>Gravity pillars, spiral novas &amp; shadow rush</small>
+            </button>
+          </div>
+
+          <div class="start-buttons">
+            <button id="startRunBtn" class="primary-btn">Start Boss Rush (All 3)</button>
+            <button id="practiceBossBtn" class="secondary-btn">Fight Selected Boss</button>
+          </div>
+
+          <div class="controls-strip">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+            <span><kbd>W</kbd> / <kbd>Space</kbd> Jump (x2)</span>
+            <span><kbd>Shift</kbd> / <kbd>K</kbd> Dash (i-frames)</span>
+            <span><kbd>J</kbd> / <kbd>Z</kbd> / <kbd>Click</kbd> Slash</span>
+            <span><kbd>L</kbd> / <kbd>X</kbd> Energy Shot</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="overlay">
+        <div class="panel compact">
+          <h2>PAUSED</h2>
+          <p class="subtitle">Take a breath and study the pattern.</p>
+          <div class="start-buttons">
+            <button id="resumeBtn" class="primary-btn">Resume</button>
+            <button id="restartBtn" class="secondary-btn">Restart Fight</button>
+            <button id="quitBtn" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Overlay (Victory / Game Over) -->
+      <div id="resultOverlay" class="overlay">
+        <div class="panel compact">
+          <p id="resultEyebrow" class="eyebrow">ENCOUNTER COMPLETE</p>
+          <h2 id="resultTitle">VICTORY</h2>
+          <p id="resultSummary" class="subtitle"></p>
+          <div class="stats-row" id="resultStats"></div>
+          <div class="start-buttons">
+            <button id="nextOrRetryBtn" class="primary-btn">Continue</button>
+            <button id="resultMenuBtn" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/bosses.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
