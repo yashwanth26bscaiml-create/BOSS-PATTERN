@@ -43,6 +43,7 @@
   let rushMode = true;
   let currentStageIndex = 0;
   let elapsedTime = 0;
+  let timeLeft = 90;
   let totalHitsTaken = 0;
   let score = 0;
   let perfectDodges = 0;
@@ -100,6 +101,7 @@
     rushMode = isRush;
     currentStageIndex = isRush ? 0 : bossIdx;
     elapsedTime = 0;
+    timeLeft = 90;
     totalHitsTaken = 0;
     score = 0;
     perfectDodges = 0;
@@ -358,6 +360,13 @@
     }
 
     elapsedTime += dt;
+    timeLeft = Math.max(0, timeLeft - dt);
+    if (timeLeft <= 0) {
+      showResult(false);
+      resultEyebrow.textContent = "TIME'S UP";
+      resultSummary.textContent = `You ran out of time against ${boss.name}!`;
+      return;
+    }
     stageBannerTimer = Math.max(0, stageBannerTimer - dt);
     if (shakeTime > 0) {
       shakeTime = Math.max(0, shakeTime - dt);
@@ -375,7 +384,8 @@
       dodgesLeft = Math.max(0, dodgesLeft - 1);
     }
 
-    const bossDt = currentStageIndex === 3 ? dt * 1.35 : dt;
+    const difficultyMult = 1 + Math.min(0.4, elapsedTime * 0.008);
+    const bossDt = (currentStageIndex === 3 ? dt * 1.35 : dt) * difficultyMult;
     boss.update(bossDt, {
       player,
       bounds,
@@ -784,14 +794,14 @@
     const phaseText = boss.phase === 2 ? " • PHASE 2 ENRAGED" : "";
     ctx.fillText(`${boss.name}${phaseText}`, bounds.width - 20, bBarY + 29);
 
-    // Level & Timer (top-center)
+    // Level & Countdown Timer (top-center)
     ctx.textAlign = "center";
     ctx.fillStyle = "#fbbf24";
     ctx.font = "bold 12px 'Segoe UI', sans-serif";
     ctx.fillText(`LVL ${currentStageIndex + 1}`, bounds.width / 2 - 110, 26);
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = timeLeft <= 10 ? "#f43f5e" : timeLeft <= 25 ? "#fbbf24" : "#cbd5e1";
     ctx.font = "bold 12px 'Segoe UI', sans-serif";
-    ctx.fillText(`${elapsedTime.toFixed(1)}s`, bounds.width / 2 - 110, 44);
+    ctx.fillText(`${timeLeft.toFixed(1)}s`, bounds.width / 2 - 110, 44);
     ctx.textAlign = "left";
 
     // Stage intro banner
