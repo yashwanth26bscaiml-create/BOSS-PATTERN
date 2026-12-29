@@ -311,14 +311,25 @@
     // Smooth boss HP trail
     bossHpTrail += (boss.hp - bossHpTrail) * Math.min(1, dt * 6);
 
-    // Melee hit check against boss
+    // Sword attack hit detection against boss with impact & damage effects
     const meleeBox = player.getMeleeBox();
     if (meleeBox && !player.attackHitThisSwing && !boss.dead && rectsOverlap(meleeBox, boss.hitbox)) {
       player.attackHitThisSwing = true;
-      const dmg = player.comboStep === 2 ? 26 : 18;
+      const isCrit = player.comboStep === 2;
+      const dmg = isCrit ? 28 : 18;
       boss.takeDamage(dmg, particles, sfx);
-      hitstopTimer = 0.032;
-      triggerShake(3.5, 0.09);
+      score += dmg * 2;
+
+      const hitX = clamp(player.x + (player.facing === 1 ? player.w + 26 : -26), boss.x, boss.x + boss.w);
+      const hitY = clamp(player.y + player.h * 0.45, boss.y, boss.y + boss.h);
+      particles.emit(hitX, hitY, isCrit ? "#fbbf24" : "#38bdf8", isCrit ? 18 : 11, 240, 0.3, 3.5);
+      particles.ring(hitX, hitY, isCrit ? "#fbbf24" : "#e0f2fe", isCrit ? 48 : 34, 0.22);
+      if (isCrit) {
+        particles.floatingText(hitX, hitY - 18, "CRIT!", "#fbbf24");
+      }
+
+      hitstopTimer = isCrit ? 0.045 : 0.032;
+      triggerShake(isCrit ? 5.5 : 3.5, isCrit ? 0.12 : 0.09);
     }
 
     // Update projectiles
