@@ -496,7 +496,7 @@ class AbyssalCore extends BaseBoss {
       color: "#1e1b2e",
       accent: "#dc2626",
     });
-    this.patterns = ["gravityPillars", "spiralNova", "shadowRush"];
+    this.patterns = ["fireballs", "energyWaves", "areaAttacks"];
     this.spiralAngle = 0;
     this.spiralTicks = 0;
     this.rushVx = 0;
@@ -526,49 +526,14 @@ class AbyssalCore extends BaseBoss {
         this.startExecute(ctxObj);
       }
     } else if (this.state === "execute") {
-      if (this.currentPattern === "spiralNova") {
-        this.spiralTicks -= dt;
-        if (this.spiralTicks <= 0) {
-          this.spiralTicks = this.phase === 2 ? 0.14 : 0.2;
-          this.spiralAngle += 0.38;
-          const arms = this.phase === 2 ? 5 : 4;
-          const c = this.center;
-          for (let i = 0; i < arms; i++) {
-            const a = this.spiralAngle + (i * Math.PI * 2) / arms;
-            projectiles.push(
-              new Projectile({
-                x: c.x,
-                y: c.y,
-                vx: Math.cos(a) * 240,
-                vy: Math.sin(a) * 240,
-                r: 7,
-                color: i % 2 === 0 ? "#c084fc" : "#38bdf8",
-                damage: 14,
-                owner: "boss",
-                life: 3.5,
-              })
-            );
-          }
-          sfx.shot();
-        }
-      } else if (this.currentPattern === "shadowRush") {
-        this.x += this.rushVx * dt;
-        this.y += this.rushVy * dt;
-        this.x = clamp(this.x, 24, bounds.width - this.w - 24);
-        this.y = clamp(this.y, 40, bounds.floorY - this.h - 10);
-        if (Math.random() < 0.6) {
-          particles.emit(this.x + this.w / 2, this.y + this.h / 2, "#c084fc", 2, 90, 0.25, 3.5);
-        }
-      }
-
       if (this.stateTimer <= 0) {
         this.telegraphLine = null;
         this.state = "recover";
-        this.stateTimer = this.phase === 2 ? 0.48 : 0.75;
+        this.stateTimer = this.phase === 2 ? 0.5 : 0.78;
       }
     } else if (this.state === "recover") {
       const targetX = bounds.width / 2 - this.w / 2;
-      const targetY = 160;
+      const targetY = 145;
       this.x += (targetX - this.x) * 3 * dt;
       this.y += (targetY - this.y) * 3 * dt;
       if (this.stateTimer <= 0) {
@@ -582,60 +547,116 @@ class AbyssalCore extends BaseBoss {
     this.state = "telegraph";
     sfx.telegraph();
 
-    if (this.currentPattern === "gravityPillars") {
+    if (this.currentPattern === "fireballs") {
+      this.stateTimer = this.phase === 2 ? 0.45 : 0.62;
+    } else if (this.currentPattern === "energyWaves") {
+      this.stateTimer = this.phase === 2 ? 0.5 : 0.68;
+      const waveY = bounds.floorY - 24;
+      this.telegraphLine = {
+        x1: 24,
+        y1: waveY,
+        x2: bounds.width - 24,
+        y2: waveY,
+        color: "#a855f7",
+      };
+    } else if (this.currentPattern === "areaAttacks") {
       const tTime = this.phase === 2 ? 0.72 : 0.92;
       this.stateTimer = tTime;
       const count = this.phase === 2 ? 4 : 3;
       for (let i = 0; i < count; i++) {
         const px =
           i === 0
-            ? clamp(player.x + player.w / 2 - 34, 30, bounds.width - 98)
-            : 80 + Math.random() * (bounds.width - 220);
+            ? clamp(player.x + player.w / 2 - 42, 30, bounds.width - 114)
+            : 70 + Math.random() * (bounds.width - 200);
         hazards.push(
           new HazardZone({
             x: px,
             y: 0,
-            w: 68,
+            w: 84,
             h: bounds.floorY,
             telegraphTime: tTime,
-            activeTime: 0.35,
+            activeTime: 0.36,
             damage: 20,
-            color: "#a855f7",
+            color: "#dc2626",
           })
         );
       }
-    } else if (this.currentPattern === "spiralNova") {
-      this.stateTimer = 0.55;
-    } else if (this.currentPattern === "shadowRush") {
-      this.stateTimer = this.phase === 2 ? 0.48 : 0.68;
-      const c = this.center;
-      const tx = player.x + player.w / 2;
-      const ty = player.y + player.h / 2;
-      const dx = tx - c.x;
-      const dy = ty - c.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const speed = this.phase === 2 ? 780 : 620;
-      this.rushVx = (dx / len) * speed;
-      this.rushVy = (dy / len) * speed;
-      this.telegraphLine = { x1: c.x, y1: c.y, x2: tx, y2: ty, color: "#c084fc" };
     }
   }
 
-  startExecute({ sfx, triggerShake }) {
+  startExecute({ player, bounds, projectiles, particles, sfx, triggerShake }) {
     this.state = "execute";
     this.telegraphLine = null;
+    const c = this.center;
 
-    if (this.currentPattern === "gravityPillars") {
+    if (this.currentPattern === "fireballs") {
       this.stateTimer = 0.4;
+      sfx.shot();
+      const baseAngle = Math.atan2(player.y + player.h / 2 - c.y, player.x + player.w / 2 - c.x);
+      const count = this.phase === 2 ? 7 : 5;
+      const spread = 0.19;
+      for (let i = 0; i < count; i++) {
+        const angle = baseAngle + (i - (count - 1) / 2) * spread;
+        const speed = this.phase === 2 ? 360 : 300;
+        projectiles.push(
+          new Projectile({
+            x: c.x,
+            y: c.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 9,
+            color: i % 2 === 0 ? "#f97316" : "#ef4444",
+            damage: 15,
+            owner: "boss",
+            life: 3.5,
+          })
+        );
+      }
+      particles.emit(c.x, c.y, "#f97316", 14, 180, 0.35, 4);
+    } else if (this.currentPattern === "energyWaves") {
+      this.stateTimer = 0.45;
+      sfx.laser();
+      triggerShake(5, 0.16);
+      const waveSpeed = this.phase === 2 ? 420 : 340;
+      const waveY = bounds.floorY - 22;
+      // Twin ground energy waves sweeping from the boss center
+      for (const dir of [-1, 1]) {
+        projectiles.push(
+          new Projectile({
+            x: c.x + dir * 20,
+            y: waveY,
+            vx: dir * waveSpeed,
+            vy: 0,
+            r: 14,
+            color: "#c084fc",
+            damage: 16,
+            owner: "boss",
+            life: 3,
+          })
+        );
+      }
+      // Phase 2 adds a high energy wave sweeping across platform height
+      if (this.phase === 2) {
+        for (const dir of [-1, 1]) {
+          projectiles.push(
+            new Projectile({
+              x: c.x,
+              y: bounds.floorY - 140,
+              vx: dir * (waveSpeed - 60),
+              vy: 0,
+              r: 12,
+              color: "#38bdf8",
+              damage: 15,
+              owner: "boss",
+              life: 3,
+            })
+          );
+        }
+      }
+    } else if (this.currentPattern === "areaAttacks") {
+      this.stateTimer = 0.42;
       sfx.slam();
-      triggerShake(8, 0.25);
-    } else if (this.currentPattern === "spiralNova") {
-      this.stateTimer = this.phase === 2 ? 1.65 : 1.35;
-      this.spiralTicks = 0;
-    } else if (this.currentPattern === "shadowRush") {
-      this.stateTimer = 0.52;
-      sfx.dash();
-      triggerShake(5, 0.15);
+      triggerShake(9, 0.26);
     }
   }
 
