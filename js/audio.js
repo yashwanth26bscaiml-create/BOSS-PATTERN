@@ -3,6 +3,8 @@ class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicTimer = null;
+    this.musicStep = 0;
   }
 
   ensureContext() {
@@ -21,7 +23,35 @@ class SoundFX {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) {
+      this.stopMusic();
+    } else {
+      this.startMusic();
+    }
     return this.muted;
+  }
+
+  startMusic() {
+    if (this.muted || this.musicTimer) return;
+    // Atmospheric dark-fantasy minor arpeggio loop (zero external files)
+    const bassNotes = [110, 110, 98, 98, 87.31, 87.31, 82.41, 82.41];
+    const leadNotes = [220, 261.63, 329.63, 293.66, 220, 246.94, 293.66, 261.63];
+    this.musicTimer = setInterval(() => {
+      if (this.muted) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const idx = this.musicStep % bassNotes.length;
+      this.playTone({ freq: bassNotes[idx], type: "triangle", duration: 0.42, gain: 0.032 });
+      this.playTone({ freq: leadNotes[idx], type: "sine", duration: 0.34, gain: 0.022, delay: 0.12 });
+      this.musicStep += 1;
+    }, 460);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
   }
 
   playTone({ freq = 440, endFreq = null, type = "sine", duration = 0.1, gain = 0.12, delay = 0 }) {

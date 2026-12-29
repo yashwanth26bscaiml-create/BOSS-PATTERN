@@ -108,6 +108,7 @@
     player = new Player(110, bounds.floorY - 44);
     loadBossStage(currentStageIndex);
     gameState = "playing";
+    sfx.startMusic();
     showOverlay(null);
   }
 
