@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BOSS PATTERN</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- HUD (shown during active combat) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="player-panel">
+          <div class="bar-label">
+            <span>HUNTER</span>
+            <span id="player-hp-text">100 / 100</span>
+          </div>
+          <div class="bar-track hp-track">
+            <div id="player-hp-bar" class="bar-fill hp-fill"></div>
+            <div id="player-hp-ghost" class="bar-ghost"></div>
+          </div>
+          <div class="sub-bars">
+            <div class="bar-track stamina-track" title="Stamina">
+              <div id="player-stamina-bar" class="bar-fill stamina-fill"></div>
+            </div>
+            <div class="bar-track focus-track" title="Focus Burst (E / U)">
+              <div id="player-focus-bar" class="bar-fill focus-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="boss-panel">
+          <div class="boss-header">
+            <div class="phase-pips" id="phase-pips">
+              <span class="pip active"></span>
+              <span class="pip active"></span>
+            </div>
+            <span id="boss-name" class="boss-name">VANGUARD-IX</span>
+            <span id="boss-subtitle" class="boss-subtitle">IRON WARDEN</span>
+          </div>
+          <div class="bar-track boss-hp-track">
+            <div id="boss-hp-ghost" class="bar-ghost"></div>
+            <div id="boss-hp-bar" class="bar-fill boss-hp-fill"></div>
+          </div>
+          <div class="bar-track stagger-track">
+            <div id="boss-stagger-bar" class="bar-fill stagger-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <span id="fight-timer" class="timer">00:00</span>
+          <button id="btn-mute" class="icon-btn" title="Mute / Unmute (M)">SFX</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (Esc / P)">II</button>
+        </div>
+      </div>
+
+      <div id="banner" class="banner hidden"></div>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="overlay-card title-card">
+        <div class="eyebrow">2D SIDE-VIEW ACTION</div>
+        <h1 class="game-title">BOSS <span>PATTERN</span></h1>
+        <p class="tagline">Read the telegraph. Parry the strike. Break the pattern.</p>
+
+        <div class="boss-selector" id="boss-selector">
+          <button class="boss-chip selected" data-boss="0">
+            <span class="chip-num">01</span>
+            <span class="chip-name">VANGUARD-IX</span>
+            <span class="chip-role">Iron Warden</span>
+          </button>
+          <button class="boss-chip" data-boss="1">
+            <span class="chip-num">02</span>
+            <span class="chip-name">SERAPHIM CORE</span>
+            <span class="chip-role">Solar Construct</span>
+          </button>
+          <button class="boss-chip" data-boss="2">
+            <span class="chip-num">03</span>
+            <span class="chip-name">ECLIPSE REAPER</span>
+            <span class="chip-role">Void Sovereign</span>
+          </button>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-start" class="btn-primary">PLAY RUSH</button>
+          <button id="btn-practice" class="btn-secondary">FIGHT SELECTED</button>
+        </div>
+
+        <div class="controls-grid">
+          <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</div>
+          <div><kbd>W</kbd> / <kbd>Space</kbd> Jump &amp; Double Jump</div>
+          <div><kbd>J</kbd> / <kbd>Z</kbd> / <kbd>Click</kbd> Slash</div>
+          <div><kbd>K</kbd> / <kbd>Shift</kbd> Dash (i-frames)</div>
+          <div><kbd>L</kbd> / <kbd>C</kbd> Parry</div>
+          <div><kbd>E</kbd> / <kbd>U</kbd> Focus Burst</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card compact-card">
+        <div class="eyebrow">PAUSED</div>
+        <h2>TAKING A BREATH</h2>
+        <div class="menu-actions vertical">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn-secondary">RETRY BOSS</button>
+          <button id="btn-title" class="btn-secondary">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay (Victory / Defeat) -->
+    <div id="overlay-result" class="overlay hidden">
+      <div class="overlay-card compact-card">
+        <div id="result-eyebrow" class="eyebrow">DEFEATED</div>
+        <h2 id="result-title">PATTERN BROKEN</h2>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="menu-actions">
+          <button id="btn-result-primary" class="btn-primary">NEXT BOSS</button>
+          <button id="btn-result-secondary" class="btn-secondary">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch Controls (shown on touch devices) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-left">
+        <button class="t-btn" data-key="left">◀</button>
+        <button class="t-btn" data-key="right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="t-btn t-accent" data-key="attack">ATK</button>
+        <button class="t-btn" data-key="parry">PRY</button>
+        <button class="t-btn" data-key="dash">DSH</button>
+        <button class="t-btn" data-key="jump">JMP</button>
+        <button class="t-btn t-focus" data-key="burst">BST</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
