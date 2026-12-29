@@ -62,8 +62,7 @@ class BaseBoss {
 
     if (this.hp <= 0) {
       this.dead = true;
-      particles.emit(this.x + this.w / 2, this.y + this.h / 2, this.accent, 40, 320, 0.8, 5);
-      particles.ring(this.x + this.w / 2, this.y + this.h / 2, "#fff", 160, 0.5);
+      particles.explosion(this.x + this.w / 2, this.y + this.h / 2, this.accent, 44);
     }
   }
 

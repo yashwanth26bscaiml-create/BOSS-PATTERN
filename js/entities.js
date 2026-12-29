@@ -49,6 +49,13 @@ class ParticleSystem {
     this.rings.push({ x, y, color, r: 8, maxRadius, life, maxLife: life });
   }
 
+  explosion(x, y, color = "#f97316", count = 28) {
+    this.emit(x, y, color, count, 310, 0.55, 4.5);
+    this.emit(x, y, "#fef08a", Math.floor(count * 0.5), 210, 0.35, 3);
+    this.ring(x, y, "#ffffff", 90, 0.32);
+    this.ring(x, y, color, 130, 0.48);
+  }
+
   floatingText(x, y, text, color = "#fbbf24") {
     this.texts.push({
       x,
