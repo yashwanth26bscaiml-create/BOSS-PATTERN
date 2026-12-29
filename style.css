@@ -117,6 +117,60 @@ body {
 
 .overlay.active {
   display: flex;
+  animation: overlayFade 0.25s ease-out;
+}
+
+.overlay.active .panel {
+  animation: panelPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.overlay.victory #resultTitle {
+  text-shadow: 0 0 24px rgba(56, 189, 248, 0.75);
+  animation: victoryPulse 1.6s ease-in-out infinite;
+}
+
+.overlay.defeat .panel {
+  animation: panelPop 0.32s ease-out, defeatShake 0.45s ease-in-out;
+}
+
+.overlay.defeat #resultTitle {
+  text-shadow: 0 0 24px rgba(244, 63, 94, 0.75);
+}
+
+.overlay.active .stat-box {
+  animation: statRise 0.38s ease-out both;
+}
+
+.overlay.active .stat-box:nth-child(2) { animation-delay: 0.08s; }
+.overlay.active .stat-box:nth-child(3) { animation-delay: 0.16s; }
+.overlay.active .stat-box:nth-child(4) { animation-delay: 0.24s; }
+
+@keyframes overlayFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes panelPop {
+  from { opacity: 0; transform: scale(0.92) translateY(16px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes victoryPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes defeatShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes statRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .panel {

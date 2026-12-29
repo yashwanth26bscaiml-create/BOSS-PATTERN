@@ -167,6 +167,8 @@
 
   function showResult(isVictory) {
     gameState = isVictory ? "victory" : "gameover";
+    resultOverlay.classList.toggle("victory", isVictory);
+    resultOverlay.classList.toggle("defeat", !isVictory);
     showOverlay("result");
 
     if (isVictory) {
