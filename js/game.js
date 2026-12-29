@@ -52,6 +52,10 @@
   let projectiles = [];
   let hazards = [];
   let particles = new ParticleSystem();
+  let movingHazards = [];
+  let arenaSwitches = [];
+  let hazardDisabledTimer = 0;
+  let switchResetTimer = 0;
   let bossHpTrail = boss.maxHp;
 
   let hitstopTimer = 0;
@@ -98,6 +102,24 @@
     projectiles = [];
     hazards = [];
     particles = new ParticleSystem();
+    hazardDisabledTimer = 0;
+    switchResetTimer = 0;
+
+    // Level 3: moving hazards & interactive environmental switches
+    if (idx === 2) {
+      movingHazards = [
+        { x: 240, y: bounds.floorY - 16, vx: 195, r: 13, minX: 40, maxX: bounds.width - 40, color: "#ef4444" },
+        { x: bounds.width - 260, y: 240, vx: -170, r: 12, minX: bounds.width / 2 - 120, maxX: bounds.width / 2 + 120, color: "#a855f7" },
+      ];
+      arenaSwitches = [
+        { x: 210, y: 342, w: 32, h: 10, active: false },
+        { x: bounds.width - 242, y: 342, w: 32, h: 10, active: false },
+      ];
+    } else {
+      movingHazards = [];
+      arenaSwitches = [];
+    }
+
     stageBannerTimer = 1.6;
   }
 
@@ -389,6 +411,55 @@
       if (player.takeDamage(14, particles, sfx)) {
         totalHitsTaken += 1;
         triggerShake(6, 0.18);
+      }
+    }
+
+    // Level 3: Moving hazards & environmental rune switches
+    if (currentStageIndex === 2) {
+      if (hazardDisabledTimer > 0) {
+        hazardDisabledTimer = Math.max(0, hazardDisabledTimer - dt);
+      } else {
+        for (const mh of movingHazards) {
+          mh.x += mh.vx * dt;
+          if (mh.x < mh.minX || mh.x > mh.maxX) mh.vx *= -1;
+          if (circleRectOverlap(mh.x, mh.y, mh.r, player.hitbox)) {
+            if (player.isDashing && !player.perfectDodgeAwarded) {
+              player.perfectDodgeAwarded = true;
+              perfectDodges += 1;
+              score += 120;
+              particles.floatingText(player.x + player.w / 2, player.y - 16, "DODGE +120", "#38bdf8");
+            } else if (player.takeDamage(14, particles, sfx)) {
+              totalHitsTaken += 1;
+              triggerShake(5, 0.16);
+            }
+          }
+        }
+      }
+
+      if (switchResetTimer > 0) {
+        switchResetTimer -= dt;
+        if (switchResetTimer <= 0) {
+          arenaSwitches.forEach((s) => (s.active = false));
+        }
+      } else {
+        let allActive = arenaSwitches.length > 0;
+        for (const sw of arenaSwitches) {
+          if (!sw.active && rectsOverlap(player.hitbox, sw)) {
+            sw.active = true;
+            sfx.telegraph();
+            particles.emit(sw.x + sw.w / 2, sw.y, "#38bdf8", 12, 160, 0.35, 3);
+          }
+          if (!sw.active) allActive = false;
+        }
+        if (allActive && !boss.dead) {
+          hazardDisabledTimer = 6;
+          switchResetTimer = 10;
+          score += 250;
+          boss.takeDamage(45, particles, sfx);
+          sfx.phaseShift();
+          triggerShake(8, 0.25);
+          particles.floatingText(bounds.width / 2, 120, "SEAL BROKEN! -45 HP & +250", "#4ade80");
+        }
       }
     }
 
@@ -711,6 +782,36 @@
     }
 
     drawArena();
+    // Level 3: Environmental switches
+    for (const sw of arenaSwitches) {
+      ctx.save();
+      ctx.fillStyle = sw.active ? "#4ade80" : "#38bdf8";
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = sw.active ? 16 : 8;
+      ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 9px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sw.active ? "ON" : "SWITCH", sw.x + sw.w / 2, sw.y - 5);
+      ctx.restore();
+    }
+    // Level 3: Moving hazards
+    if (hazardDisabledTimer <= 0) {
+      for (const mh of movingHazards) {
+        ctx.save();
+        ctx.fillStyle = mh.color;
+        ctx.shadowColor = mh.color;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(mh.x, mh.y, mh.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(mh.x, mh.y, mh.r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     for (const h of hazards) h.draw(ctx);
     boss.draw(ctx);
     player.draw(ctx);
