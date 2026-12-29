@@ -209,6 +209,54 @@
   });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+  // Mobile touch button bindings (Left, Right, Jump, Dodge, Attack)
+  function bindHoldButton(id, keyName) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const press = (e) => {
+      e.preventDefault();
+      keys[keyName] = true;
+      btn.classList.add("pressed");
+    };
+    const release = (e) => {
+      e.preventDefault();
+      keys[keyName] = false;
+      btn.classList.remove("pressed");
+    };
+    btn.addEventListener("touchstart", press, { passive: false });
+    btn.addEventListener("touchend", release, { passive: false });
+    btn.addEventListener("touchcancel", release, { passive: false });
+    btn.addEventListener("mousedown", press);
+    btn.addEventListener("mouseup", release);
+    btn.addEventListener("mouseleave", release);
+  }
+
+  function bindActionButton(id, actionName) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const trigger = (e) => {
+      e.preventDefault();
+      if (gameState === "playing") pressedThisFrame[actionName] = true;
+      btn.classList.add("pressed");
+    };
+    const release = (e) => {
+      e.preventDefault();
+      btn.classList.remove("pressed");
+    };
+    btn.addEventListener("touchstart", trigger, { passive: false });
+    btn.addEventListener("touchend", release, { passive: false });
+    btn.addEventListener("touchcancel", release, { passive: false });
+    btn.addEventListener("mousedown", trigger);
+    btn.addEventListener("mouseup", release);
+    btn.addEventListener("mouseleave", release);
+  }
+
+  bindHoldButton("btnLeft", "ArrowLeft");
+  bindHoldButton("btnRight", "ArrowRight");
+  bindActionButton("btnJump", "jump");
+  bindActionButton("btnDodge", "dash");
+  bindActionButton("btnAttack", "melee");
+
   function getInputSnapshot() {
     const snap = {
       left: keys["KeyA"] || keys["ArrowLeft"],

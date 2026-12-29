@@ -298,6 +298,67 @@ kbd {
   color: var(--gold);
 }
 
+.touch-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 14px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.touch-group {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(203, 213, 225, 0.35);
+  background: rgba(15, 23, 42, 0.58);
+  color: #e2e8f0;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.12s, border-color 0.12s;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+  transform: scale(0.92);
+  background: rgba(56, 189, 248, 0.35);
+  border-color: #38bdf8;
+}
+
+.touch-btn.action-attack {
+  border-color: rgba(244, 63, 94, 0.5);
+  background: rgba(136, 19, 55, 0.45);
+}
+
+.touch-btn.action-dodge {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(12, 74, 110, 0.48);
+}
+
+.touch-btn.action-jump {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(120, 53, 15, 0.45);
+}
+
 @media (max-width: 680px) {
   .boss-select-grid {
     grid-template-columns: 1fr;
@@ -307,5 +368,10 @@ kbd {
   }
   .panel h2 {
     font-size: 24px;
+  }
+  .touch-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
   }
 }
