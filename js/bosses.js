@@ -482,19 +482,19 @@ class CrimsonSeraph extends BaseBoss {
   }
 }
 
-// FINAL STAGE: ABYSSAL CORE
+// FINAL STAGE: DARK OVERLORD
 class AbyssalCore extends BaseBoss {
   constructor(bounds) {
     super({
-      name: "ABYSSAL CORE",
-      title: "Final • Void Sovereign",
+      name: "DARK OVERLORD",
+      title: "Final • Sovereign of Shadows",
       maxHp: 520,
-      w: 68,
-      h: 68,
-      x: bounds.width / 2 - 34,
-      y: 160,
-      color: "#6d28d9",
-      accent: "#c084fc",
+      w: 72,
+      h: 92,
+      x: bounds.width / 2 - 36,
+      y: 135,
+      color: "#1e1b2e",
+      accent: "#dc2626",
     });
     this.patterns = ["gravityPillars", "spiralNova", "shadowRush"];
     this.spiralAngle = 0;
@@ -645,26 +645,98 @@ class AbyssalCore extends BaseBoss {
     const cx = this.x + this.w / 2;
     const cy = this.y + this.h / 2;
     const isFlash = this.hitFlash > 0;
+    const hover = Math.sin(this.pulseTime * 2.8) * 4;
+    const drawY = cy + hover;
 
-    // Outer rotating diamond aura
-    ctx.translate(cx, cy);
-    ctx.rotate(this.pulseTime * (this.phase === 2 ? 2.4 : 1.2));
-    ctx.strokeStyle = isFlash ? "#ffffff" : this.phase === 2 ? "#f43f5e" : this.accent;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-30, -30, 60, 60);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = isFlash ? "#ffffff" : this.state === "telegraph" ? "#e879f9" : this.color;
-    ctx.fillRect(-24, -24, 48, 48);
+    // 1. Dark magic aura behind the floating overlord
+    const aura = ctx.createRadialGradient(cx, drawY, 16, cx, drawY, 82);
+    aura.addColorStop(0, this.phase === 2 ? "rgba(220, 38, 38, 0.42)" : "rgba(124, 58, 237, 0.34)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, drawY, 82, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Eye of the void
-    ctx.fillStyle = "#090d16";
+    // 2. Orbiting arcane magic orbs / sigils
+    const orbCount = this.phase === 2 ? 4 : 3;
+    for (let i = 0; i < orbCount; i++) {
+      const a = this.pulseTime * (this.phase === 2 ? 2.6 : 1.7) + (i * Math.PI * 2) / orbCount;
+      const ox = cx + Math.cos(a) * 58;
+      const oy = drawY + Math.sin(a) * 26;
+      ctx.fillStyle = i % 2 === 0 ? "#ef4444" : "#a855f7";
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // 3. Tattered floating shadow cloak
+    ctx.fillStyle = isFlash ? "#ffffff" : "#0f0d1a";
     ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.moveTo(cx - 28, drawY - 26);
+    ctx.lineTo(cx + 28, drawY - 26);
+    ctx.lineTo(cx + 42, drawY + 34);
+    ctx.lineTo(cx + 20, drawY + 24);
+    ctx.lineTo(cx + 10, drawY + 46);
+    ctx.lineTo(cx, drawY + 28);
+    ctx.lineTo(cx - 12, drawY + 46);
+    ctx.lineTo(cx - 22, drawY + 26);
+    ctx.lineTo(cx - 42, drawY + 34);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = this.phase === 2 ? "#f43f5e" : "#38bdf8";
+
+    // Armored dark-magic mantle & shoulders
+    ctx.fillStyle = isFlash ? "#ffffff" : this.state === "telegraph" ? "#7f1d1d" : "#27203a";
     ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.moveTo(cx - 38, drawY - 12);
+    ctx.lineTo(cx - 22, drawY - 28);
+    ctx.lineTo(cx + 22, drawY - 28);
+    ctx.lineTo(cx + 38, drawY - 12);
+    ctx.lineTo(cx + 24, drawY + 6);
+    ctx.lineTo(cx - 24, drawY + 6);
+    ctx.closePath();
     ctx.fill();
+
+    // 4. Horned dark crown / hood
+    ctx.fillStyle = isFlash ? "#ffffff" : "#131020";
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, drawY - 20);
+    ctx.lineTo(cx - 24, drawY - 52); // left horn
+    ctx.lineTo(cx - 8, drawY - 34);
+    ctx.lineTo(cx, drawY - 46); // center spire
+    ctx.lineTo(cx + 8, drawY - 34);
+    ctx.lineTo(cx + 24, drawY - 52); // right horn
+    ctx.lineTo(cx + 18, drawY - 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark face shadow inside hood
+    ctx.fillStyle = "#05040a";
+    ctx.beginPath();
+    ctx.arc(cx, drawY - 22, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Glowing crimson eyes
+    ctx.fillStyle = "#ff2e4c";
+    ctx.shadowColor = "#ff2e4c";
+    ctx.shadowBlur = 14;
+    ctx.fillRect(cx - 9, drawY - 26, 6, 3.5);
+    ctx.fillRect(cx + 3, drawY - 26, 6, 3.5);
+
+    // 6. Chest arcane core glowing red/violet
+    ctx.fillStyle = this.phase === 2 ? "#ff2e4c" : "#c084fc";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(cx, drawY - 10);
+    ctx.lineTo(cx + 9, drawY + 2);
+    ctx.lineTo(cx, drawY + 14);
+    ctx.lineTo(cx - 9, drawY + 2);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 }
