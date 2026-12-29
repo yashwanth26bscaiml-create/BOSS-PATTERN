@@ -294,6 +294,10 @@ class Player {
     this.attackHitThisSwing = false;
     this.shotCooldown = 0;
     this.hitsTaken = 0;
+
+    // Pixel-art animation state
+    this.animTime = 0;
+    this.animState = "idle"; // idle | run | jump | fall | dodge | attack
   }
 
   get hitbox() {
@@ -464,6 +468,20 @@ class Player {
     if (wasOnGround && !this.onGround && this.vy >= 0) {
       this.coyoteTimer = 0.1;
     }
+
+    // Update animation state & timer
+    this.animTime += dt;
+    if (this.isDashing) {
+      this.animState = "dodge";
+    } else if (this.attackTimer > 0) {
+      this.animState = "attack";
+    } else if (!this.onGround) {
+      this.animState = this.vy < 0 ? "jump" : "fall";
+    } else if (Math.abs(this.vx) > 25) {
+      this.animState = "run";
+    } else {
+      this.animState = "idle";
+    }
   }
 
   takeDamage(amount, particles, sfx) {
@@ -477,13 +495,202 @@ class Player {
     return true;
   }
 
+  drawPixelSprite(ctx, grid, palette, pixelSize, offsetX, offsetY) {
+    for (let r = 0; r < grid.length; r++) {
+      const row = grid[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        const color = palette[ch];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(offsetX + c * pixelSize, offsetY + r * pixelSize, pixelSize, pixelSize);
+      }
+    }
+  }
+
+  getHeroSprite() {
+    // 10x13 pixel-art dark-fantasy knight/hunter sprites
+    const IDLE_1 = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      ".CCAAAAAC.",
+      ".CCAAAACC.",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "...B..B...",
+      "...B..B...",
+      "...B..B...",
+      "..BB..BB..",
+      "..........",
+    ];
+    const IDLE_2 = [
+      "..........",
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      "CCCAAAAAC.",
+      ".CCAAAACC.",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "...B..B...",
+      "...B..B...",
+      "..BB..BB..",
+      "..........",
+    ];
+    const RUN_1 = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      "CCCAAAAAC.",
+      "CCCAAAACC.",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "..B...B...",
+      ".B.....B..",
+      "BB.....BB.",
+      "..........",
+      "..........",
+    ];
+    const RUN_2 = [
+      "..........",
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      ".CCAAAAAC.",
+      "CCCAAAACC.",
+      "..CAAAAAC.",
+      "...BBBB...",
+      "...BB.B...",
+      "...B..BB..",
+      "..BB......",
+      "..........",
+    ];
+    const RUN_3 = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      "CCCAAAAAC.",
+      ".CCAAAACC.",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "..B..B....",
+      ".B....B...",
+      ".BB...BB..",
+      "..........",
+      "..........",
+    ];
+    const RUN_4 = [
+      "..........",
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      ".CCAAAAAC.",
+      "CCCAAAACC.",
+      "..CAAAAAC.",
+      "...BBBB...",
+      "...B.BB...",
+      "..BB..B...",
+      "......BB..",
+      "..........",
+    ];
+    const JUMP = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      ".CCAAAAAC.",
+      "CCCAAAACC.",
+      "..CAAAAAC.",
+      "..BBBBB...",
+      ".B....B...",
+      ".BB..BB...",
+      "..........",
+      "..........",
+      "..........",
+    ];
+    const FALL = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      "CCCAAAAAC.",
+      "CCCAAAACC.",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "..B...B...",
+      "..B...B...",
+      "...B..B...",
+      "...BB.BB..",
+      "..........",
+    ];
+    const DODGE = [
+      "..........",
+      "..........",
+      "..........",
+      "..CCCCCC..",
+      ".CCHHHHCC.",
+      ".CCHSEESC.",
+      "CCCAAAACC.",
+      ".CCBBBBCC.",
+      "..BB..BB..",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+    ];
+    const ATTACK = [
+      "...HHHH...",
+      "..HSSSSHH.",
+      "..HSEEESH.",
+      "...HHHH...",
+      ".CCAAAAACW",
+      ".CCAAAACWW",
+      ".CCAAAAAC.",
+      "...BBBB...",
+      "..B...B...",
+      ".B.....B..",
+      "BB.....BB.",
+      "..........",
+      "..........",
+    ];
+
+    if (this.animState === "dodge") return DODGE;
+    if (this.animState === "attack") return ATTACK;
+    if (this.animState === "jump") return JUMP;
+    if (this.animState === "fall") return FALL;
+    if (this.animState === "run") {
+      const frames = [RUN_1, RUN_2, RUN_3, RUN_4];
+      return frames[Math.floor(this.animTime * 11) % frames.length];
+    }
+    return Math.floor(this.animTime * 2.4) % 2 === 0 ? IDLE_1 : IDLE_2;
+  }
+
   draw(ctx) {
+    const pixelSize = 3.5;
+    const sprite = this.getHeroSprite();
+    const palette = {
+      H: this.isDashing ? "#7dd3fc" : "#475569", // helmet/hair
+      S: "#e2e8f0", // steel mask
+      E: this.isDashing ? "#ffffff" : "#38bdf8", // glowing eye
+      A: this.isDashing ? "#38bdf8" : "#cbd5e1", // armor
+      C: this.isDashing ? "#0ea5e9" : "#991b1b", // crimson cloak
+      B: "#334155", // boots/greaves
+      W: "#f8fafc", // blade glint
+    };
+
     // Dash afterimages
     for (const img of this.afterimages) {
       ctx.save();
-      ctx.globalAlpha = (img.life / img.maxLife) * 0.45;
+      ctx.globalAlpha = (img.life / img.maxLife) * 0.4;
       ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(img.x, img.y, this.w, this.h);
+      ctx.fillRect(img.x, img.y + 8, this.w, this.h - 10);
       ctx.restore();
     }
 
@@ -493,35 +700,35 @@ class Player {
     }
 
     ctx.save();
-    // Body
-    ctx.fillStyle = this.isDashing ? "#7dd3fc" : "#e2e8f0";
-    ctx.fillRect(this.x, this.y, this.w, this.h);
+    ctx.imageSmoothingEnabled = false;
+    const cx = this.x + this.w / 2;
+    const drawY = this.y + this.h - sprite.length * pixelSize + 2;
 
-    // Visor
-    ctx.fillStyle = "#0ea5e9";
-    const visorX = this.facing === 1 ? this.x + this.w - 13 : this.x + 3;
-    ctx.fillRect(visorX, this.y + 8, 10, 6);
-
-    // Scarf / accent trim
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(this.x + 2, this.y + 18, this.w - 4, 4);
+    ctx.translate(cx, 0);
+    ctx.scale(this.facing, 1);
+    this.drawPixelSprite(ctx, sprite, palette, pixelSize, -(sprite[0].length * pixelSize) / 2, drawY);
+    ctx.restore();
 
     // Melee slash arc
     if (this.attackTimer > 0) {
+      ctx.save();
       const box = this.getMeleeBox();
       const progress = 1 - this.attackTimer / 0.15;
-      ctx.globalAlpha = 0.85 * (1 - progress * 0.4);
-      ctx.fillStyle = "#38bdf8";
+      ctx.globalAlpha = 0.88 * (1 - progress * 0.35);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      const cx = this.x + this.w / 2;
-      const cy = this.y + this.h / 2;
-      const startAngle = this.facing === 1 ? -0.9 : Math.PI - 0.9;
-      const endAngle = this.facing === 1 ? 0.9 : Math.PI + 0.9;
-      ctx.arc(cx, cy, box.w * 0.9, startAngle, endAngle);
-      ctx.lineTo(cx, cy);
+      const sx = this.x + this.w / 2;
+      const sy = this.y + this.h / 2;
+      const startAngle = this.facing === 1 ? -0.95 : Math.PI - 0.95;
+      const endAngle = this.facing === 1 ? 0.95 : Math.PI + 0.95;
+      ctx.arc(sx, sy, box.w * 0.92, startAngle, endAngle);
+      ctx.lineTo(sx, sy);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
   }
 }
