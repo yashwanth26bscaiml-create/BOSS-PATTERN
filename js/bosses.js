@@ -811,6 +811,102 @@ class AbyssalCore extends BaseBoss {
   }
 }
 
+// FINAL BATTLE: ABYSSAL MONARCH (3 Phases, Toughest Patterns)
+class AbyssalMonarch extends AbyssalCore {
+  constructor(bounds) {
+    super(bounds);
+    this.name = "ABYSSAL MONARCH";
+    this.title = "Final Battle • 3 Phases • Cataclysm";
+    this.maxHp = 750;
+    this.hp = 750;
+    this.phase = 1;
+    this.accent = "#f43f5e";
+    this.patterns = ["fireballs", "energyWaves", "areaAttacks", "spiralNova"];
+    this.spiralAngle = 0;
+    this.spiralTicks = 0;
+  }
+
+  takeDamage(amount, particles, sfx) {
+    if (this.dead) return;
+    this.hp = Math.max(0, this.hp - amount);
+    this.hitFlash = 0.08;
+    sfx.hitBoss();
+    particles.emit(this.x + this.w / 2, this.y + this.h / 2, this.accent, 6, 150, 0.25, 3);
+    particles.floatingText(this.x + this.w / 2 + (Math.random() * 24 - 12), this.y - 8, `${amount}`, "#fbbf24");
+
+    const ratio = this.hp / this.maxHp;
+    if (this.phase === 1 && ratio <= 0.66 && this.hp > 0) {
+      this.phase = 2;
+      sfx.phaseShift();
+      particles.ring(this.x + this.w / 2, this.y + this.h / 2, "#a855f7", 150, 0.45);
+      particles.floatingText(this.x + this.w / 2, this.y - 28, "PHASE 2: OVERDRIVE!", "#a855f7");
+    } else if (this.phase === 2 && ratio <= 0.33 && this.hp > 0) {
+      this.phase = 3;
+      sfx.phaseShift();
+      particles.ring(this.x + this.w / 2, this.y + this.h / 2, "#ff2e4c", 180, 0.55);
+      particles.floatingText(this.x + this.w / 2, this.y - 28, "PHASE 3: CATACLYSM!", "#ff2e4c");
+    }
+
+    if (this.hp <= 0) {
+      this.dead = true;
+      particles.emit(this.x + this.w / 2, this.y + this.h / 2, "#ff2e4c", 50, 360, 0.9, 5);
+      particles.ring(this.x + this.w / 2, this.y + this.h / 2, "#fff", 190, 0.6);
+    }
+  }
+
+  update(dt, ctxObj) {
+    const { projectiles, sfx } = ctxObj;
+    if (this.state === "execute" && this.currentPattern === "spiralNova") {
+      this.spiralTicks -= dt;
+      if (this.spiralTicks <= 0) {
+        this.spiralTicks = this.phase === 3 ? 0.11 : 0.15;
+        this.spiralAngle += 0.36;
+        const arms = this.phase === 3 ? 6 : 5;
+        const c = this.center;
+        for (let i = 0; i < arms; i++) {
+          const a = this.spiralAngle + (i * Math.PI * 2) / arms;
+          projectiles.push(
+            new Projectile({
+              x: c.x,
+              y: c.y,
+              vx: Math.cos(a) * (this.phase === 3 ? 280 : 240),
+              vy: Math.sin(a) * (this.phase === 3 ? 280 : 240),
+              r: 7,
+              color: i % 2 === 0 ? "#ff2e4c" : "#c084fc",
+              damage: 14,
+              owner: "boss",
+              life: 3.5,
+            })
+          );
+        }
+        sfx.shot();
+      }
+    }
+    super.update(dt * (this.phase === 3 ? 1.25 : 1.0), ctxObj);
+  }
+
+  startTelegraph(ctxObj) {
+    if (this.currentPattern === "spiralNova") {
+      this.state = "telegraph";
+      this.stateTimer = 0.5;
+      ctxObj.sfx.telegraph();
+      return;
+    }
+    super.startTelegraph(ctxObj);
+  }
+
+  startExecute(ctxObj) {
+    if (this.currentPattern === "spiralNova") {
+      this.state = "execute";
+      this.telegraphLine = null;
+      this.stateTimer = this.phase === 3 ? 1.9 : 1.4;
+      this.spiralTicks = 0;
+      return;
+    }
+    super.startExecute(ctxObj);
+  }
+}
+
 const BOSS_FACTORIES = [
   (bounds) => new IronWarden(bounds),
   (bounds) => new CrimsonSeraph(bounds),
@@ -825,4 +921,5 @@ const BOSS_FACTORIES = [
     b.accent = "#ff2e4c";
     return b;
   },
+  (bounds) => new AbyssalMonarch(bounds),
 ];
