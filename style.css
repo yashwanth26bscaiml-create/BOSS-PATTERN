@@ -189,6 +189,12 @@ body {
   box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
 }
 
+.boss-card.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+}
+
 .boss-tier {
   font-size: 10px;
   font-weight: 700;

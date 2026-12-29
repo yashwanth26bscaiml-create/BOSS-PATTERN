@@ -46,6 +46,18 @@
   let totalHitsTaken = 0;
   let score = 0;
   let perfectDodges = 0;
+  let unlockedLevel = Number(localStorage.getItem("bossPattern_unlockedLevel") || 0);
+  let bestScore = Number(localStorage.getItem("bossPattern_bestScore") || 0);
+
+  function syncBossCards() {
+    bossCards.forEach((card) => {
+      const idx = Number(card.dataset.boss);
+      const isLocked = idx > unlockedLevel;
+      card.classList.toggle("locked", isLocked);
+      card.disabled = isLocked;
+    });
+  }
+  syncBossCards();
 
   let player = new Player(120, bounds.floorY - 44);
   let boss = BOSS_FACTORIES[0](bounds);
@@ -157,20 +169,30 @@
 
     if (isVictory) {
       sfx.victory();
+      if (currentStageIndex + 1 > unlockedLevel && currentStageIndex + 1 < BOSS_FACTORIES.length) {
+        unlockedLevel = currentStageIndex + 1;
+        localStorage.setItem("bossPattern_unlockedLevel", String(unlockedLevel));
+        syncBossCards();
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("bossPattern_bestScore", String(bestScore));
+      }
       const grade = computeGrade(elapsedTime, totalHitsTaken);
       resultEyebrow.textContent = rushMode ? "BOSS RUSH CLEARED" : "ENCOUNTER CLEARED";
       resultTitle.textContent = "VICTORY";
       resultTitle.style.color = "#38bdf8";
       resultSummary.textContent = rushMode
-        ? "You mastered every boss pattern and conquered the Abyssal Core."
-        : `You defeated ${boss.name}!`;
+        ? "You mastered every boss pattern and conquered the Abyssal Monarch!"
+        : `You defeated ${boss.name}!${currentStageIndex < BOSS_FACTORIES.length - 1 ? ` Level ${currentStageIndex + 2} unlocked!` : ""}`;
       resultStats.innerHTML = `
         <div class="stat-box"><span>SCORE</span><strong>${score}</strong></div>
-        <div class="stat-box"><span>DODGES</span><strong>${perfectDodges}</strong></div>
+        <div class="stat-box"><span>BEST</span><strong>${bestScore}</strong></div>
         <div class="stat-box"><span>TIME</span><strong>${elapsedTime.toFixed(1)}s</strong></div>
         <div class="stat-box"><span>RANK</span><strong>${grade}</strong></div>
       `;
-      nextOrRetryBtn.textContent = "Play Again";
+      nextOrRetryBtn.textContent =
+        !rushMode && currentStageIndex < BOSS_FACTORIES.length - 1 ? "Next Level" : "Play Again";
     } else {
       sfx.defeat();
       resultEyebrow.textContent = "DEFEATED";
@@ -189,6 +211,7 @@
   // UI Listeners
   bossCards.forEach((card) => {
     card.addEventListener("click", () => {
+      if (card.disabled) return;
       bossCards.forEach((c) => c.classList.remove("selected"));
       card.classList.add("selected");
       selectedBossIndex = Number(card.dataset.boss);
@@ -211,7 +234,17 @@
     showOverlay("menu");
   });
 
-  nextOrRetryBtn.addEventListener("click", () => startEncounter(rushMode, selectedBossIndex));
+  nextOrRetryBtn.addEventListener("click", () => {
+    if (gameState === "victory" && !rushMode && currentStageIndex < BOSS_FACTORIES.length - 1) {
+      const savedScore = score;
+      selectedBossIndex = currentStageIndex + 1;
+      syncBossCards();
+      startEncounter(false, selectedBossIndex);
+      score = savedScore;
+    } else {
+      startEncounter(rushMode, selectedBossIndex);
+    }
+  });
   resultMenuBtn.addEventListener("click", () => {
     gameState = "menu";
     showOverlay("menu");
