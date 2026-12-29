@@ -322,7 +322,7 @@ class CrimsonSeraph extends BaseBoss {
   constructor(bounds) {
     super({
       name: "CRIMSON SERAPH",
-      title: "Stage 2 • Aerial Valkyrie",
+      title: "Level 2 • Rapid Volley",
       maxHp: 440,
       w: 54,
       h: 64,
@@ -395,14 +395,14 @@ class CrimsonSeraph extends BaseBoss {
       if (this.stateTimer <= 0) {
         this.telegraphLine = null;
         this.state = "recover";
-        this.stateTimer = this.phase === 2 ? 0.5 : 0.75;
+        this.stateTimer = this.phase === 2 ? 0.3 : 0.45;
       }
     } else if (this.state === "recover") {
       // Float back up to aerial height
-      this.y += (this.homeY - this.y) * 4 * dt;
+      this.y += (this.homeY - this.y) * 5 * dt;
       if (this.stateTimer <= 0) {
         this.state = "idle";
-        this.stateTimer = this.phase === 2 ? 0.35 : 0.6;
+        this.stateTimer = this.phase === 2 ? 0.22 : 0.36;
       }
     }
   }
@@ -465,14 +465,14 @@ class CrimsonSeraph extends BaseBoss {
     this.telegraphLine = null;
 
     if (this.currentPattern === "volley") {
-      this.stateTimer = 0.3;
+      this.stateTimer = 0.28;
       sfx.shot();
       const c = this.center;
       const base = Math.atan2(player.y + player.h / 2 - c.y, player.x + player.w / 2 - c.x);
-      const count = this.phase === 2 ? 6 : 4;
+      const count = this.phase === 2 ? 8 : 6;
       for (let i = 0; i < count; i++) {
-        const angle = base + (i - (count - 1) / 2) * 0.2;
-        const speed = this.phase === 2 ? 380 : 320;
+        const angle = base + (i - (count - 1) / 2) * 0.16;
+        const speed = this.phase === 2 ? 450 : 390;
         projectiles.push(
           new Projectile({
             x: c.x,
@@ -480,7 +480,7 @@ class CrimsonSeraph extends BaseBoss {
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             r: 7,
-            color: "#fb7185",
+            color: i % 2 === 0 ? "#fb7185" : "#f43f5e",
             damage: 14,
             owner: "boss",
           })
