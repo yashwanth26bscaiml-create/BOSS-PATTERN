@@ -63,15 +63,61 @@ class BaseBoss {
 
   drawTelegraphLine(ctx) {
     if (!this.telegraphLine) return;
+    const t = performance.now() / 1000;
+    const pulse = 0.6 + 0.4 * Math.sin(t * 18);
+    const color = this.telegraphLine.color || "#f43f5e";
     ctx.save();
-    ctx.strokeStyle = this.telegraphLine.color || "#f43f5e";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 6]);
-    ctx.globalAlpha = 0.85;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18 * pulse + 8;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 6]);
+    ctx.globalAlpha = 0.85 * pulse;
     ctx.beginPath();
     ctx.moveTo(this.telegraphLine.x1, this.telegraphLine.y1);
     ctx.lineTo(this.telegraphLine.x2, this.telegraphLine.y2);
     ctx.stroke();
+
+    // Inner bright core
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#fff";
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.7 * pulse;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawWarningGlyph(ctx) {
+    if (this.state !== "telegraph") return;
+    const t = performance.now() / 1000;
+    const pulse = 0.65 + 0.35 * Math.sin(t * 22);
+    const cx = this.x + this.w / 2;
+    const wy = this.y - 26;
+
+    ctx.save();
+    // Glowing danger ring around the boss
+    ctx.strokeStyle = this.accent;
+    ctx.shadowColor = this.accent;
+    ctx.shadowBlur = 22 * pulse + 10;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.55 * pulse;
+    ctx.beginPath();
+    ctx.arc(cx, this.y + this.h / 2, Math.max(this.w, this.h) * 0.65 + pulse * 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Floating glowing "!" warning icon above boss
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#1f0a0f";
+    ctx.beginPath();
+    ctx.arc(cx, wy, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 17px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", cx, wy + 1);
     ctx.restore();
   }
 }
@@ -267,6 +313,7 @@ class IronWarden extends BaseBoss {
     ctx.arc(this.x + this.w / 2, this.y + 52, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+    this.drawWarningGlyph(ctx);
   }
 }
 
@@ -479,6 +526,7 @@ class CrimsonSeraph extends BaseBoss {
     ctx.fillStyle = "#fff1f2";
     ctx.fillRect(cx - 10, this.y + 18, 20, 6);
     ctx.restore();
+    this.drawWarningGlyph(ctx);
   }
 }
 
@@ -759,6 +807,7 @@ class AbyssalCore extends BaseBoss {
     ctx.fill();
 
     ctx.restore();
+    this.drawWarningGlyph(ctx);
   }
 }
 

@@ -227,26 +227,36 @@ class HazardZone {
     ctx.save();
     if (this.state === "telegraph") {
       const progress = 1 - clamp(this.telegraphTime / this.maxTelegraph, 0, 1);
-      const pulse = 0.25 + 0.35 * Math.sin(progress * Math.PI * 6);
+      const pulse = 0.45 + 0.55 * Math.abs(Math.sin(progress * Math.PI * 5));
       ctx.fillStyle = this.color;
-      ctx.globalAlpha = 0.14 + pulse * 0.2;
+      ctx.globalAlpha = 0.14 + pulse * 0.24;
       ctx.fillRect(this.x, this.y, this.w, this.h);
 
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.9;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = 16 * pulse + 6;
       ctx.strokeStyle = this.color;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 4]);
       ctx.strokeRect(this.x, this.y, this.w, this.h);
 
       // Fill bar showing how soon the attack triggers
       ctx.setLineDash([]);
-      ctx.globalAlpha = 0.32;
+      ctx.globalAlpha = 0.34;
       if (this.w >= this.h) {
         ctx.fillRect(this.x, this.y, this.w * progress, this.h);
       } else {
         const fillH = this.h * progress;
         ctx.fillRect(this.x, this.y + this.h - fillH, this.w, fillH);
       }
+
+      // Centered glowing "!" warning inside hazard zone
+      ctx.globalAlpha = 0.6 + 0.4 * pulse;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 18px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("!", this.x + this.w / 2, this.y + Math.min(this.h / 2, Math.max(20, this.h - 24)));
     } else if (this.state === "active") {
       const alpha = clamp(this.activeTime / this.maxActive, 0, 1);
       ctx.globalAlpha = 0.85 * alpha;
