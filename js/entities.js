@@ -292,9 +292,12 @@ class Player {
 
     // Dash (with i-frames)
     this.dashTimer = 0;
+    this.dashDuration = 0.2;
     this.dashCooldown = 0;
+    this.dashMaxCooldown = 0.58;
     this.dashDir = 1;
     this.afterimages = [];
+    this.perfectDodgeAwarded = false;
 
     // Combat
     this.invulnTimer = 0;
@@ -365,9 +368,10 @@ class Player {
 
     // Dash trigger
     if (input.dashPressed && this.dashCooldown <= 0 && !this.isDashing) {
-      this.dashTimer = 0.17;
-      this.dashCooldown = 0.52;
+      this.dashTimer = this.dashDuration;
+      this.dashCooldown = this.dashMaxCooldown;
       this.dashDir = moveDir !== 0 ? moveDir : this.facing;
+      this.perfectDodgeAwarded = false;
       this.vy = 0;
       sfx.dash();
       particles.emit(this.x + this.w / 2, this.y + this.h / 2, "#38bdf8", 8, 140, 0.25, 3);
@@ -401,12 +405,14 @@ class Player {
       sfx.shot();
     }
 
-    // Movement physics
+    // Movement physics (smooth eased dash curve)
     if (this.isDashing) {
       this.dashTimer -= dt;
-      this.vx = this.dashDir * 680;
+      const progress = 1 - clamp(this.dashTimer / this.dashDuration, 0, 1);
+      const speedCurve = 1 - 0.55 * progress * progress;
+      this.vx = this.dashDir * 720 * speedCurve;
       this.vy = 0;
-      this.afterimages.push({ x: this.x, y: this.y, life: 0.16, maxLife: 0.16 });
+      this.afterimages.push({ x: this.x, y: this.y, life: 0.18, maxLife: 0.18 });
     } else {
       const targetVx = moveDir * 310;
       const accel = this.onGround ? 2600 : 1800;

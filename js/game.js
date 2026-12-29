@@ -44,6 +44,8 @@
   let currentStageIndex = 0;
   let elapsedTime = 0;
   let totalHitsTaken = 0;
+  let score = 0;
+  let perfectDodges = 0;
 
   let player = new Player(120, bounds.floorY - 44);
   let boss = BOSS_FACTORIES[0](bounds);
@@ -82,6 +84,8 @@
     currentStageIndex = isRush ? 0 : bossIdx;
     elapsedTime = 0;
     totalHitsTaken = 0;
+    score = 0;
+    perfectDodges = 0;
     player = new Player(110, bounds.floorY - 44);
     loadBossStage(currentStageIndex);
     gameState = "playing";
@@ -128,8 +132,9 @@
         ? "You mastered every boss pattern and conquered the Abyssal Core."
         : `You defeated ${boss.name}!`;
       resultStats.innerHTML = `
+        <div class="stat-box"><span>SCORE</span><strong>${score}</strong></div>
+        <div class="stat-box"><span>DODGES</span><strong>${perfectDodges}</strong></div>
         <div class="stat-box"><span>TIME</span><strong>${elapsedTime.toFixed(1)}s</strong></div>
-        <div class="stat-box"><span>HITS TAKEN</span><strong>${totalHitsTaken}</strong></div>
         <div class="stat-box"><span>RANK</span><strong>${grade}</strong></div>
       `;
       nextOrRetryBtn.textContent = "Play Again";
@@ -140,6 +145,7 @@
       resultTitle.style.color = "#f43f5e";
       resultSummary.textContent = `Felled by ${boss.name}. Watch the telegraphs and dash through danger.`;
       resultStats.innerHTML = `
+        <div class="stat-box"><span>SCORE</span><strong>${score}</strong></div>
         <div class="stat-box"><span>TIME</span><strong>${elapsedTime.toFixed(1)}s</strong></div>
         <div class="stat-box"><span>BOSS HP</span><strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
       `;
@@ -328,7 +334,13 @@
         boss.takeDamage(p.damage, particles, sfx);
         p.dead = true;
       } else if (p.owner === "boss" && circleRectOverlap(p.x, p.y, p.r, player.hitbox)) {
-        if (player.takeDamage(p.damage, particles, sfx)) {
+        if (player.isDashing && !player.perfectDodgeAwarded) {
+          player.perfectDodgeAwarded = true;
+          perfectDodges += 1;
+          score += 100;
+          particles.ring(player.x + player.w / 2, player.y + player.h / 2, "#38bdf8", 48, 0.28);
+          particles.floatingText(player.x + player.w / 2, player.y - 16, "DODGE +100", "#38bdf8");
+        } else if (player.takeDamage(p.damage, particles, sfx)) {
           totalHitsTaken += 1;
           triggerShake(6, 0.18);
         }
@@ -345,7 +357,14 @@
         continue;
       }
       if (h.isActive() && !h.hitApplied && rectsOverlap(h, player.hitbox)) {
-        if (player.takeDamage(h.damage, particles, sfx)) {
+        if (player.isDashing && !player.perfectDodgeAwarded) {
+          player.perfectDodgeAwarded = true;
+          perfectDodges += 1;
+          score += 150;
+          h.hitApplied = true;
+          particles.ring(player.x + player.w / 2, player.y + player.h / 2, "#4ade80", 54, 0.3);
+          particles.floatingText(player.x + player.w / 2, player.y - 16, "DODGE +150", "#4ade80");
+        } else if (player.takeDamage(h.damage, particles, sfx)) {
           h.hitApplied = true;
           totalHitsTaken += 1;
           triggerShake(7, 0.2);
@@ -567,10 +586,21 @@
     ctx.font = "bold 11px 'Segoe UI', sans-serif";
     ctx.fillText(`PLAYER HP  ${player.hp}/${player.maxHp}`, pBarX, pBarY + 28);
 
-    // Dash readiness indicator
-    const dashReady = player.dashCooldown <= 0;
-    ctx.fillStyle = dashReady ? "#4ade80" : "#64748b";
-    ctx.fillText(dashReady ? "DASH READY" : "DASH COOLING", pBarX + 128, pBarY + 28);
+    // Dash cooldown progress bar
+    const cdRatio = 1 - clamp(player.dashCooldown / player.dashMaxCooldown, 0, 1);
+    const cdBarY = pBarY + 36;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(pBarX - 1, cdBarY - 1, 102, 7);
+    ctx.fillStyle = cdRatio >= 1 ? "#4ade80" : "#38bdf8";
+    ctx.fillRect(pBarX, cdBarY, 100 * cdRatio, 5);
+
+    ctx.fillStyle = cdRatio >= 1 ? "#4ade80" : "#94a3b8";
+    ctx.fillText(cdRatio >= 1 ? "DODGE READY" : "DODGE COOLING", pBarX + 108, cdBarY + 5);
+
+    // Score display
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.fillText(`SCORE ${score}`, pBarX, cdBarY + 21);
 
     // Boss HP bar (top-right / center-right)
     const bBarW = 420;
