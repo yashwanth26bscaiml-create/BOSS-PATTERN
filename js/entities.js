@@ -285,6 +285,8 @@ class Player {
 
     this.maxHp = 100;
     this.hp = 100;
+    this.maxEnergy = 100;
+    this.energy = 100;
     this.onGround = false;
     this.jumpsLeft = 2;
     this.coyoteTimer = 0;
@@ -342,6 +344,7 @@ class Player {
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.shotCooldown = Math.max(0, this.shotCooldown - dt);
+    this.energy = Math.min(this.maxEnergy, this.energy + 18 * dt);
     this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
 
@@ -386,8 +389,9 @@ class Player {
       sfx.slash();
     }
 
-    // Ranged energy shot
-    if (input.shotPressed && this.shotCooldown <= 0) {
+    // Ranged energy shot (costs 18 energy)
+    if (input.shotPressed && this.shotCooldown <= 0 && this.energy >= 18) {
+      this.energy = Math.max(0, this.energy - 18);
       this.shotCooldown = 0.34;
       projectiles.push(
         new Projectile({

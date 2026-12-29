@@ -318,6 +318,7 @@
       const isCrit = player.comboStep === 2;
       const dmg = isCrit ? 28 : 18;
       boss.takeDamage(dmg, particles, sfx);
+      player.energy = Math.min(player.maxEnergy, player.energy + 8);
       score += dmg * 2;
 
       const hitX = clamp(player.x + (player.facing === 1 ? player.w + 26 : -26), boss.x, boss.x + boss.w);
@@ -582,30 +583,45 @@
   function drawHUD() {
     // Player HP bar (top-left)
     const pBarX = 20;
-    const pBarY = 18;
+    const pBarY = 16;
     const pBarW = 200;
-    const pBarH = 14;
+    const pBarH = 13;
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.fillRect(pBarX - 2, pBarY - 2, pBarW + 4, pBarH + 4);
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(pBarX, pBarY, pBarW, pBarH);
     const pRatio = clamp(player.hp / player.maxHp, 0, 1);
-    ctx.fillStyle = pRatio > 0.35 ? "#38bdf8" : "#f43f5e";
+    ctx.fillStyle = pRatio > 0.35 ? "#ef4444" : "#f43f5e";
     ctx.fillRect(pBarX, pBarY, pBarW * pRatio, pBarH);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "bold 11px 'Segoe UI', sans-serif";
-    ctx.fillText(`PLAYER HP  ${player.hp}/${player.maxHp}`, pBarX, pBarY + 28);
+    ctx.fillText(`HP  ${player.hp}/${player.maxHp}`, pBarX + 4, pBarY + 10);
+
+    // Energy bar (under Player HP)
+    const eBarY = pBarY + 18;
+    const eBarH = 9;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(pBarX - 2, eBarY - 1, pBarW + 4, eBarH + 2);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(pBarX, eBarY, pBarW, eBarH);
+    const eRatio = clamp(player.energy / player.maxEnergy, 0, 1);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(pBarX, eBarY, pBarW * eRatio, eBarH);
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "bold 10px 'Segoe UI', sans-serif";
+    ctx.fillText(`ENERGY  ${Math.floor(player.energy)}/${player.maxEnergy}`, pBarX + 4, eBarY + 8);
 
     // Dash cooldown progress bar
     const cdRatio = 1 - clamp(player.dashCooldown / player.dashMaxCooldown, 0, 1);
-    const cdBarY = pBarY + 36;
+    const cdBarY = eBarY + 15;
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.fillRect(pBarX - 1, cdBarY - 1, 102, 7);
     ctx.fillStyle = cdRatio >= 1 ? "#4ade80" : "#38bdf8";
     ctx.fillRect(pBarX, cdBarY, 100 * cdRatio, 5);
 
     ctx.fillStyle = cdRatio >= 1 ? "#4ade80" : "#94a3b8";
+    ctx.font = "bold 10px 'Segoe UI', sans-serif";
     ctx.fillText(cdRatio >= 1 ? "DODGE READY" : "DODGE COOLING", pBarX + 108, cdBarY + 5);
 
     // Score display
@@ -617,7 +633,7 @@
     const bBarW = 420;
     const bBarH = 14;
     const bBarX = bounds.width - bBarW - 20;
-    const bBarY = 18;
+    const bBarY = 16;
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.fillRect(bBarX - 2, bBarY - 2, bBarW + 4, bBarH + 4);
     ctx.fillStyle = "#1e293b";
@@ -635,13 +651,16 @@
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "bold 12px 'Segoe UI', sans-serif";
     const phaseText = boss.phase === 2 ? " • PHASE 2 ENRAGED" : "";
-    ctx.fillText(`${boss.name}${phaseText}`, bounds.width - 20, bBarY + 28);
+    ctx.fillText(`${boss.name}${phaseText}`, bounds.width - 20, bBarY + 29);
 
-    // Timer
+    // Level & Timer (top-center)
     ctx.textAlign = "center";
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#fbbf24";
     ctx.font = "bold 12px 'Segoe UI', sans-serif";
-    ctx.fillText(`${elapsedTime.toFixed(1)}s`, bounds.width / 2 - 110, 30);
+    ctx.fillText(`LVL ${currentStageIndex + 1}`, bounds.width / 2 - 110, 26);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    ctx.fillText(`${elapsedTime.toFixed(1)}s`, bounds.width / 2 - 110, 44);
     ctx.textAlign = "left";
 
     // Stage intro banner
